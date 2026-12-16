@@ -11,7 +11,7 @@ NVDA        엔비디아
 AAPL        애플
 GOOGL       구글(알파벳)
 RGTI        리게티 컴퓨팅
-TSLR        테슬라 2배 ETF (TSLR)
+TSLA        테슬라
 SMR         뉴스케일 파워
 AMD         AMD
 AMZN        아마존
