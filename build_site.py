@@ -41,6 +41,7 @@ PERIOD = "5y"             # 예상 계산에 쓸 기간
 CHART_MONTHS = 6          # 그래프에 보일 기간(개월)
 HORIZON = 20              # 예상 기간: 거래일 20일 ≈ 한 달
 MIN_SAME = 40             # 비슷한 날이 이보다 적으면 전체 날로 계산
+MOVER_PCT = 3            # 하루에 이만큼(%) 넘게 움직이면 "많이 움직임" 표시
 TEST_DAYS = 500           # 맞힌 비율을 따져 볼 기간: 거래일 500일 ≈ 2년
 KST = ZoneInfo("Asia/Seoul")
 WEEKDAY = "월화수목금토일"
@@ -60,10 +61,13 @@ def read_list():
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
+            fav = line[0] in "*★"
+            if fav:
+                line = line[1:].strip()
             parts = line.split(None, 1)
             code = parts[0].strip().upper()
             name = parts[1].strip() if len(parts) > 1 else ""
-            items.append((code, name))
+            items.append((code, name, fav))
     return items
 
 
@@ -159,6 +163,21 @@ def money_round(v, cur):
     if cur == "USD":
         return f"{v:,.0f}달러" if v >= 100 else f"{v:,.1f}달러"
     return money(v, cur)
+
+
+def say_money(v, cur):
+    """소리로 읽기 좋게: 쉼표 없는 숫자"""
+    if cur == "KRW":
+        return f"{round(v):d}원"
+    if cur == "USD":
+        return f"{v:.2f}달러"
+    return f"{v:.2f} {cur}"
+
+
+def won_approx(v):
+    """달러를 원화로 바꾼 대략의 금액(백 원 단위)"""
+    step = 100 if v >= 10000 else 10
+    return round(v / step) * step
 
 
 def day_label(d):
@@ -364,36 +383,54 @@ def build():
     for f in os.listdir(os.path.join(HERE, "assets")):
         shutil.copy(os.path.join(HERE, "assets", f), OUT_DIR)
 
-    rows, sections, ok = [], [], 0
+    stocks = read_list()
+    # 달러-원 환율 (미국 주식을 원화로도 보여 주려고)
+    fx = None
+    fx_df, _ = download("KRW=X")
+    if not fx_df.empty:
+        fx = float(fx_df["Close"].iloc[-1])
+    print(f"달러 환율: {fx}")
+
+    rows, sections, movers, ok = [], [], [], 0
     status = []  # 점검용: 종목별로 어느 날까지 받았는지
     stamp = int(time.time())
-    for i, (code, name) in enumerate(read_list(), start=1):
+    for i, (code, name, fav) in enumerate(stocks, start=1):
         print(f"[{code}] 받는 중...", end=" ", flush=True)
         symbol, df, meta = resolve(code)
         if not name:
             name = meta.get("shortName") or meta.get("longName") or code
         name_h = html.escape(name)
         key = html.escape(code)
+        dfav = ' data-default-fav="1"' if fav else ""
         star = (f'<button class="star" data-key="{key}" aria-pressed="false">'
                 f'<span class="si">☆</span><span class="st">즐겨찾기</span></button>')
         if symbol is None or len(df) < 2:
             print("못 받음")
-            rows.append(f'<a class="row" data-key="{key}" href="#s{i}"><span class="n">'
+            rows.append(f'<a class="row" data-key="{key}"{dfav} href="#s{i}"><span class="n">'
                         f'<span class="rs">★</span>{name_h}</span><span class="c flat">정보 없음</span></a>')
-            sections.append(f'<section id="s{i}" data-key="{key}"><div class="head"><h2>{name_h}</h2>{star}</div>'
+            sections.append(f'<section id="s{i}" data-key="{key}"{dfav} data-say="{name_h}. 오늘은 가격을 받아 오지 못했어요.">'
+                            f'<div class="head"><h2>{name_h}</h2>{star}</div>'
                             f'<p class="small">오늘은 이 종목 가격을 받아 오지 못했어요.</p></section>')
             continue
 
         cur = currency_of(symbol, meta)
+        rate = fx if (cur == "USD" and fx) else None
         c = df["Close"].astype(float)
         last, prev = float(c.iloc[-1]), float(c.iloc[-2])
         diff, pct = last - prev, (last / prev - 1) * 100
         cls, arrow = tone(pct)
         color = {"up": UP_COLOR, "down": DOWN_COLOR}.get(cls, FLAT_COLOR)
+        updown = "올랐어요" if cls == "up" else "내렸어요"
         if cls == "flat":
             words = "어제와 같아요"
         else:
-            words = f"어제보다 {money(abs(diff), cur)} {'올랐어요' if cls == 'up' else '내렸어요'}"
+            won_diff = f"(약 {won_approx(abs(diff) * rate):,.0f}원)" if rate else ""
+            words = f"어제보다 {money(abs(diff), cur)}{won_diff} {updown}"
+        won_line = (f'<p class="won">우리 돈으로 약 <b>{won_approx(last * rate):,.0f}원</b>'
+                    f' <span class="small">(1달러 = {fx:,.0f}원)</span></p>') if rate else ""
+        big = abs(pct) >= MOVER_PCT
+        if big:
+            movers.append(f'<a href="#s{i}" class="{cls}">{name_h} {arrow}{abs(pct):.1f}%</a>')
 
         fc = forecast(df)
         year = c.tail(252)
@@ -403,22 +440,44 @@ def build():
         ok += 1
         print(f"완료 ({symbol}, {when}, {pct:+.2f}%, 예상 {round(fc['p_up'], 3) if fc else '-'})")
 
+        # 소리로 읽을 글
+        say = f"{name}. 지금 {say_money(last, cur)}"
+        if rate:
+            say += f", 우리 돈으로 약 {won_approx(last * rate):d}원"
+        say += ". "
+        if cls == "flat":
+            say += "어제와 같아요. "
+        else:
+            say += f"어제보다 {say_money(abs(diff), cur)}, {abs(pct):.1f}퍼센트 {updown}. "
+        if big:
+            say += "오늘 많이 움직였어요. "
+        if fc:
+            say += f"지금과 비슷했던 때 한 달 뒤 오른 경우는 {round(fc['p_up'] * 100)}퍼센트였어요. "
+
         rmt = to_datetime(meta.get("regularMarketTime"), "Asia/Seoul")
         status.append({"code": code, "symbol": symbol, "last_day": str(df.index[-1].date()),
                        "last_close": last, "market_price": meta.get("regularMarketPrice"),
-                       "market_time_kst": rmt.isoformat() if rmt else None,
+                       "market_time_kst": rmt.isoformat() if rmt else None, "usd_krw": rate,
                        "forecast": ({k: (round(v, 4) if isinstance(v, float) else v)
                                      for k, v in fc.items()} if fc else None)})
 
+        mover_row = '<span class="mv">많이 움직임</span>' if big else ""
         rows.append(
-            f'<a class="row" data-key="{key}" href="#s{i}"><span class="n"><span class="rs">★</span>{name_h}</span>'
+            f'<a class="row{" big" if big else ""}" data-key="{key}"{dfav} href="#s{i}">'
+            f'<span class="n"><span class="rs">★</span>{name_h}{mover_row}</span>'
             f'<span class="c {cls}">{arrow} {abs(pct):.1f}%</span></a>')
+        badge = f'<p class="badge {cls}">오늘 많이 움직였어요</p>' if big else ""
+        buy_unit = "달러" if cur == "USD" else ("원" if cur == "KRW" else cur)
         sections.append(f"""
-<section id="s{i}" data-key="{key}">
+<section id="s{i}" data-key="{key}"{dfav} data-price="{last}" data-cur="{cur}" data-fx="{rate or ''}" data-say="{html.escape(say)}">
   <div class="head"><h2>{name_h}</h2>{star}</div>
+  {badge}
   <p class="price">{money(last, cur)}</p>
+  {won_line}
   <p class="chg {cls}">{arrow} {words} <span class="pct">({pct:+.1f}%)</span></p>
   <p class="small">{when} 마감 가격이에요</p>
+  <button class="say">🔊 소리로 듣기</button>
+  <div class="mine"></div>
   <div class="boxes">
     {period_box("1주 전보다", change_since(c, 5))}
     {period_box("1달 전보다", change_since(c, 21))}
@@ -428,6 +487,13 @@ def build():
   <p class="small">최근 {CHART_MONTHS}개월 그래프예요. 맨 오른쪽 점이 지금 가격이고, 노란 부분이 한 달 뒤 예상 범위예요.</p>
   <p class="yr">1년 중 가장 비쌀 때 <b>{money(float(year.max()), cur)}</b><br>1년 중 가장 쌀 때 <b>{money(float(year.min()), cur)}</b></p>
   {forecast_html(fc, cur)}
+  <details class="buy">
+    <summary>내가 산 가격 넣기</summary>
+    <label>산 가격 ({buy_unit})<input class="bp" type="text" inputmode="decimal" autocomplete="off" placeholder="예) {round(last * 0.9, 2 if cur == 'USD' else 0):g}"></label>
+    <label>몇 주 (몰라도 돼요)<input class="bq" type="text" inputmode="numeric" autocomplete="off" placeholder="예) 10"></label>
+    <div class="bbtn"><button class="bsave">저장</button><button class="bdel">지우기</button></div>
+    <p class="small">이 휴대폰에만 저장돼요. 다른 사람은 볼 수 없어요.</p>
+  </details>
   <a class="top" href="#top">▲ 맨 위로</a>
 </section>""")
 
@@ -439,13 +505,16 @@ def build():
     ampm = "오전" if now.hour < 12 else "오후"
     h12 = now.hour % 12 or 12
     updated = f"{now.month}월 {now.day}일({WEEKDAY[now.weekday()]}) {ampm} {h12}시 {now.minute}분"
+    mover_box = (f'<div class="movers"><b>오늘 많이 움직인 종목</b> <span class="small">(하루 {MOVER_PCT:g}% 넘게)</span><br>'
+                 + " · ".join(movers) + "</div>") if movers else ""
 
-    page = PAGE.format(updated=updated, rows="".join(rows), sections="".join(sections),
+    page = PAGE.format(updated=updated, rows="".join(rows), sections="".join(sections), movers=mover_box,
                        up=UP_COLOR, down=DOWN_COLOR, flat=FLAT_COLOR)
     with open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
     with open(os.path.join(OUT_DIR, "status.json"), "w", encoding="utf-8") as f:
-        json.dump({"updated_kst": now.isoformat(), "items": status}, f, ensure_ascii=False, indent=1)
+        json.dump({"updated_kst": now.isoformat(), "usd_krw": fx, "items": status},
+                  f, ensure_ascii=False, indent=1)
     # GitHub Pages 가 파일을 그대로 쓰도록
     open(os.path.join(OUT_DIR, ".nojekyll"), "w").close()
     print(f"\n완료: {ok}개 종목, {updated}")
@@ -523,6 +592,32 @@ PAGE = """<!DOCTYPE html>
   .btn {{ display: block; width: 100%; margin: 1rem 0 0.5rem; padding: 0.8rem; font-size: 1.05rem; font-weight: 700;
           border: 3px solid #000; border-radius: 0.6rem; background: #f3f3f3; color: #000; }}
   .foot {{ font-size: 0.8rem; color: #555; }}
+  .won {{ font-size: 1.1rem; margin: 0.1rem 0 0; }}
+  .listen {{ display: block; width: 100%; margin: 0 0 0.7rem; padding: 0.6rem; font-size: 1rem; font-weight: 700;
+             border: 3px solid #000; border-radius: 0.6rem; background: #eef4ff; color: #000; }}
+  .say {{ font-size: 0.95rem; font-weight: 700; padding: 0.45rem 0.8rem; margin: 0.3rem 0;
+          border: 3px solid #000; border-radius: 0.6rem; background: #eef4ff; color: #000; }}
+  .say.on, .listen.on {{ background: #000; color: #fff; }}
+  .movers {{ border: 3px solid #c08a00; background: #fff8e6; border-radius: 0.6rem; padding: 0.5rem 0.6rem;
+             margin: 0 0 0.7rem; font-size: 1rem; }}
+  .movers a {{ font-weight: 800; text-decoration: none; white-space: nowrap; }}
+  .mv {{ font-size: 0.7rem; font-weight: 700; background: #c08a00; color: #fff; border-radius: 0.4rem;
+         padding: 0.05rem 0.3rem; margin-left: 0.3rem; vertical-align: middle; white-space: nowrap; }}
+  .badge {{ display: inline-block; font-size: 0.9rem; font-weight: 800; border: 2px solid currentColor;
+            border-radius: 0.5rem; padding: 0.1rem 0.4rem; margin: 0.3rem 0 0; background: #fff8e6; }}
+  .mine {{ display: none; border: 3px solid #555; border-radius: 0.6rem; padding: 0.5rem 0.6rem; margin: 0.5rem 0;
+           font-size: 1rem; background: #f6f6f6; }}
+  .mine.show {{ display: block; }}
+  .mine b {{ font-size: 1.25rem; }}
+  .buy {{ border: 2px solid #999; border-radius: 0.6rem; padding: 0.4rem 0.6rem; margin: 0.7rem 0 0.3rem; }}
+  .buy summary {{ font-size: 1rem; font-weight: 700; padding: 0.2rem 0; }}
+  .buy label {{ display: block; font-size: 0.95rem; margin: 0.4rem 0; }}
+  .buy input {{ display: block; width: 100%; font-size: 1.2rem; padding: 0.4rem; margin-top: 0.15rem;
+               border: 2px solid #000; border-radius: 0.4rem; }}
+  .bbtn {{ display: flex; gap: 0.4rem; }}
+  .bbtn button {{ flex: 1; font-size: 1rem; font-weight: 700; padding: 0.5rem; border: 3px solid #000;
+                 border-radius: 0.6rem; background: #fff; color: #000; }}
+  .bbtn .bsave {{ background: #000; color: #fff; }}
 </style></head>
 <body id="top">
 <h1>오늘의 주가</h1>
@@ -531,24 +626,32 @@ PAGE = """<!DOCTYPE html>
   <button id="onlyBtn" aria-pressed="false">★ 즐겨찾기만</button>
   <button id="bigBtn" aria-pressed="false">가 글씨 크게</button>
 </div>
+<button class="listen" id="listenBtn">🔊 오늘 소식 소리로 듣기</button>
+{movers}
 <p class="empty" id="empty">아직 즐겨찾기한 종목이 없어요. "즐겨찾기만"을 한 번 더 눌러 전체를 보신 뒤, 종목 이름 옆 ☆ 버튼을 누르세요.</p>
 <div class="list" id="list">{rows}</div>
-<p class="hint">종목 이름을 누르면 자세히 볼 수 있어요. ☆ 를 누르면 즐겨찾기가 되어 맨 위로 올라와요.</p>
+<p class="hint">종목 이름을 누르면 자세히 볼 수 있어요. ☆ 를 누르면 즐겨찾기가 되어 맨 위로 올라와요. "소리로 듣기"는 즐겨찾기한 종목을 읽어 드려요(없으면 전부).</p>
 <div id="secs">{sections}</div>
 <button class="btn" onclick="location.reload()">다시 불러오기</button>
 <p class="foot">평일 아침·저녁에 자동으로 새로 받아요. "한 달 뒤 예상"은 지난 가격 기록으로 계산한 참고 숫자일 뿐, 실제 주가는 뉴스나 경제 사정에 따라 얼마든지 다르게 움직여요. 사고팔 때는 이 숫자만 보고 정하지 마세요. 자료: 야후 파이낸스</p>
 <script>
 (function () {{
-  var KEY_FAV = "favStocks", KEY_ONLY = "favOnly", KEY_BIG = "bigText";
+  var KEY_ADD = "favAdded", KEY_DEL = "favRemoved", KEY_ONLY = "favOnly", KEY_BIG = "bigText", KEY_BUY = "buy";
   function load(k, d) {{ try {{ var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }} catch (e) {{ return d; }} }}
   function save(k, v) {{ try {{ localStorage.setItem(k, JSON.stringify(v)); }} catch (e) {{}} }}
-  var favs = load(KEY_FAV, []);
+  // 예전 즐겨찾기(favStocks)를 새 방식으로 옮깁니다
+  var added = load(KEY_ADD, null);
+  if (added === null) {{ added = load("favStocks", []); save(KEY_ADD, added); }}
+  var removed = load(KEY_DEL, []);
   var list = document.getElementById("list"), secs = document.getElementById("secs");
   var rows = Array.prototype.slice.call(list.querySelectorAll(".row"));
   var sections = Array.prototype.slice.call(secs.querySelectorAll("section"));
+  var defaults = {{}};
+  sections.forEach(function (s) {{ if (s.getAttribute("data-default-fav")) defaults[s.getAttribute("data-key")] = true; }});
+  function isFavKey(k) {{ return added.indexOf(k) >= 0 || (!!defaults[k] && removed.indexOf(k) < 0); }}
+  function isFav(el) {{ return isFavKey(el.getAttribute("data-key")); }}
 
   function apply() {{
-    function isFav(el) {{ return favs.indexOf(el.getAttribute("data-key")) >= 0; }}
     // 즐겨찾기를 맨 위로, 나머지는 원래 순서대로
     [[rows, list], [sections, secs]].forEach(function (pair) {{
       var items = pair[0], box = pair[1];
@@ -556,7 +659,7 @@ PAGE = """<!DOCTYPE html>
            .forEach(function (e) {{ e.classList.toggle("fav", isFav(e)); box.appendChild(e); }});
     }});
     document.querySelectorAll(".star").forEach(function (b) {{
-      var on = favs.indexOf(b.getAttribute("data-key")) >= 0;
+      var on = isFavKey(b.getAttribute("data-key"));
       b.setAttribute("aria-pressed", on ? "true" : "false");
       b.querySelector(".si").textContent = on ? "★" : "☆";
       b.querySelector(".st").textContent = on ? "즐겨찾기 됨" : "즐겨찾기";
@@ -564,7 +667,7 @@ PAGE = """<!DOCTYPE html>
     var only = load(KEY_ONLY, false);
     document.body.classList.toggle("only", only);
     document.getElementById("onlyBtn").setAttribute("aria-pressed", only ? "true" : "false");
-    document.getElementById("empty").classList.toggle("show", favs.length === 0);
+    document.getElementById("empty").classList.toggle("show", !sections.some(isFav));
     var big = load(KEY_BIG, false);
     document.documentElement.classList.toggle("big", big);
     document.getElementById("bigBtn").setAttribute("aria-pressed", big ? "true" : "false");
@@ -573,15 +676,112 @@ PAGE = """<!DOCTYPE html>
 
   document.querySelectorAll(".star").forEach(function (b) {{
     b.addEventListener("click", function () {{
-      var k = b.getAttribute("data-key"), i = favs.indexOf(k);
-      if (i >= 0) favs.splice(i, 1); else favs.push(k);
-      save(KEY_FAV, favs); apply();
+      var k = b.getAttribute("data-key");
+      if (isFavKey(k)) {{
+        added = added.filter(function (x) {{ return x !== k; }});
+        if (defaults[k] && removed.indexOf(k) < 0) removed.push(k);
+      }} else {{
+        removed = removed.filter(function (x) {{ return x !== k; }});
+        if (!defaults[k] && added.indexOf(k) < 0) added.push(k);
+      }}
+      save(KEY_ADD, added); save(KEY_DEL, removed); apply();
       b.scrollIntoView({{ block: "center" }});
     }});
   }});
   document.getElementById("onlyBtn").addEventListener("click", function () {{ save(KEY_ONLY, !load(KEY_ONLY, false)); apply(); }});
   document.getElementById("bigBtn").addEventListener("click", function () {{ save(KEY_BIG, !load(KEY_BIG, false)); apply(); }});
+
+  // 산 가격과 수익률
+  function fmt(v, cur) {{
+    if (cur === "USD") return v.toLocaleString("ko-KR", {{ minimumFractionDigits: 2, maximumFractionDigits: 2 }}) + "달러";
+    return Math.round(v).toLocaleString("ko-KR") + "원";
+  }}
+  function sayNum(v, cur) {{ return cur === "USD" ? v.toFixed(2) + "달러" : Math.round(v) + "원"; }}
+  function wonOf(v, fx) {{ var w = Math.abs(v) * fx; return Math.round(w / (w >= 10000 ? 100 : 10)) * (w >= 10000 ? 100 : 10); }}
+  var buys = load(KEY_BUY, {{}});
+  function mine(s) {{
+    var b = buys[s.getAttribute("data-key")], price = parseFloat(s.getAttribute("data-price"));
+    if (!b || !(b.p > 0) || !(price > 0)) return null;
+    var cur = s.getAttribute("data-cur"), fx = parseFloat(s.getAttribute("data-fx")) || 0;
+    var pct = (price / b.p - 1) * 100, per = price - b.p, up = per >= 0;
+    var word = Math.abs(pct) < 0.05 ? "산 가격과 같아요" : (up ? "올랐어요" : "내렸어요");
+    var cls = Math.abs(pct) < 0.05 ? "flat" : (up ? "up" : "down");
+    var h = "산 가격 " + fmt(b.p, cur) + "보다<br><b class='" + cls + "'>" + (up ? "▲ " : "▼ ") + Math.abs(pct).toFixed(1) + "% " + word + "</b>";
+    var t = "산 가격보다 " + Math.abs(pct).toFixed(1) + "퍼센트 " + word + ". ";
+    h += "<br>한 주에 " + (up ? "+" : "-") + fmt(Math.abs(per), cur);
+    if (fx) h += " (약 " + wonOf(per, fx).toLocaleString("ko-KR") + "원)";
+    if (b.q > 0) {{
+      var tot = per * b.q;
+      h += "<br>" + b.q + "주 모두 합치면 <b class='" + cls + "'>" + (up ? "+" : "-") + fmt(Math.abs(tot), cur) + "</b>";
+      if (fx) h += " (약 " + wonOf(tot, fx).toLocaleString("ko-KR") + "원)";
+      t += b.q + "주 모두 합치면 " + sayNum(Math.abs(tot), cur) + (up ? " 벌었어요. " : " 손해예요. ");
+    }}
+    return {{ html: h, text: t }};
+  }}
+  function showMine() {{
+    sections.forEach(function (s) {{
+      var box = s.querySelector(".mine"); if (!box) return;
+      var m = mine(s);
+      box.innerHTML = m ? m.html : "";
+      box.classList.toggle("show", !!m);
+    }});
+  }}
+  sections.forEach(function (s) {{
+    var bp = s.querySelector(".bp"), bq = s.querySelector(".bq"); if (!bp) return;
+    var k = s.getAttribute("data-key"), b = buys[k];
+    if (b) {{ bp.value = b.p || ""; bq.value = b.q || ""; }}
+    s.querySelector(".bsave").addEventListener("click", function () {{
+      var p = parseFloat(String(bp.value).replace(/,/g, "")), q = parseInt(String(bq.value).replace(/,/g, ""), 10);
+      if (!(p > 0)) {{ alert("산 가격을 숫자로 넣어 주세요."); bp.focus(); return; }}
+      buys[k] = {{ p: p, q: q > 0 ? q : 0 }}; save(KEY_BUY, buys); showMine();
+      s.querySelector(".buy").open = false; s.querySelector(".mine").scrollIntoView({{ block: "center" }});
+    }});
+    s.querySelector(".bdel").addEventListener("click", function () {{
+      delete buys[k]; save(KEY_BUY, buys); bp.value = ""; bq.value = ""; showMine();
+    }});
+  }});
+
+  // 소리로 읽어 주기
+  var synth = window.speechSynthesis, speakingBtn = null;
+  function koVoice() {{
+    var vs = synth ? synth.getVoices() : [];
+    for (var i = 0; i < vs.length; i++) if (/^ko/i.test(vs[i].lang)) return vs[i];
+    return null;
+  }}
+  function stop() {{
+    if (synth) synth.cancel();
+    if (speakingBtn) speakingBtn.classList.remove("on");
+    document.getElementById("listenBtn").textContent = "🔊 오늘 소식 소리로 듣기";
+    document.querySelectorAll(".say").forEach(function (b) {{ b.textContent = "🔊 소리로 듣기"; }});
+    speakingBtn = null;
+  }}
+  function textOf(s) {{ var m = mine(s); return s.getAttribute("data-say") + (m ? " " + m.text : ""); }}
+  function speak(texts, btn) {{
+    if (!synth || !window.SpeechSynthesisUtterance) {{ alert("이 휴대폰에서는 소리로 읽기가 안 돼요."); return; }}
+    var again = speakingBtn === btn; stop(); if (again) return;
+    speakingBtn = btn; btn.classList.add("on"); btn.textContent = "■ 그만 듣기";
+    var v = koVoice();
+    texts.forEach(function (t, i) {{
+      var u = new SpeechSynthesisUtterance(t);
+      u.lang = "ko-KR"; u.rate = 0.9; if (v) u.voice = v;
+      if (i === texts.length - 1) u.onend = function () {{ if (speakingBtn === btn) stop(); }};
+      synth.speak(u);
+    }});
+  }}
+  if (synth && synth.onvoiceschanged !== undefined) synth.onvoiceschanged = function () {{}};
+  document.querySelectorAll(".say").forEach(function (b) {{
+    b.addEventListener("click", function () {{ speak([textOf(b.closest("section"))], b); }});
+  }});
+  document.getElementById("listenBtn").addEventListener("click", function () {{
+    var pick = sections.filter(isFav); if (!pick.length) pick = sections;
+    // 화면에 보이는 순서대로
+    pick.sort(function (a, b) {{ return a.compareDocumentPosition(b) & 4 ? -1 : 1; }});
+    var heads = pick.length === sections.length ? "오늘 소식이에요." : "즐겨찾기한 종목 소식이에요.";
+    speak([heads].concat(pick.map(textOf)), document.getElementById("listenBtn"));
+  }});
+
   apply();
+  showMine();
 
   // 홈 화면 아이콘으로 다시 열었을 때 오래된 화면이면 새로 불러옵니다
   var loaded = Date.now();
