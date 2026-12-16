@@ -4,9 +4,10 @@ build_site.py  ―  아버님 휴대폰용 주가 페이지를 만듭니다.
 
 - 종목목록.txt 에 적힌 종목의 주가를 야후 파이낸스에서 받아
 - 큰 글씨 페이지(site/index.html)와 종목별 그래프 그림(site/charts/*.png)을 만듭니다.
+- 휴대폰에서 종목마다 ☆ 를 눌러 즐겨찾기할 수 있습니다(그 휴대폰에만 저장).
+- "한 달 뒤 예상"은 지난 5년 중 지금과 흐름이 비슷했던 날들이 한 달 뒤 어떻게 됐는지를
+  세어 본 참고 숫자입니다. 앞날을 맞힌다는 보장은 없습니다.
 - GitHub Actions 가 평일마다 이 파일을 실행하고, 결과를 GitHub Pages 에 올립니다.
-
-지난 주가를 보여 줄 뿐, 앞으로의 주가를 예측하지 않습니다.
 """
 
 import html
@@ -21,6 +22,7 @@ import warnings
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 import yfinance as yf
 import matplotlib
@@ -35,7 +37,11 @@ import matplotlib.ticker as mticker
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIST_FILE = os.path.join(HERE, "종목목록.txt")
 OUT_DIR = os.path.join(HERE, "site")
+PERIOD = "5y"             # 예상 계산에 쓸 기간
 CHART_MONTHS = 6          # 그래프에 보일 기간(개월)
+HORIZON = 20              # 예상 기간: 거래일 20일 ≈ 한 달
+MIN_SAME = 40             # 비슷한 날이 이보다 적으면 전체 날로 계산
+TEST_DAYS = 500           # 맞힌 비율을 따져 볼 기간: 거래일 500일 ≈ 2년
 KST = ZoneInfo("Asia/Seoul")
 WEEKDAY = "월화수목금토일"
 
@@ -69,12 +75,13 @@ def download(symbol, tries=3):
     for n in range(tries):
         try:
             t = yf.Ticker(symbol)
-            df = t.history(period="1y", interval="1d", auto_adjust=False)
+            df = t.history(period=PERIOD, interval="1d", auto_adjust=False)
             meta = getattr(t, "history_metadata", None) or {}
             if df is not None and not df.empty:
                 df = df[["Close", "Volume"]].dropna(subset=["Close"])
                 tzname = meta.get("exchangeTimezoneName") or "UTC"
                 df.index = df.index.tz_convert(tzname).tz_localize(None).normalize()
+                df = df[~df.index.duplicated(keep="last")]
                 df = add_latest(df, meta, tzname)
                 return df, meta
         except Exception:
@@ -114,7 +121,7 @@ def resolve(code):
     """적은 코드를 야후 기호로 바꿔 주가를 받습니다. (기호, 표, 부가정보)"""
     if re.fullmatch(r"\d{6}", code):
         # 코스피(.KS)·코스닥(.KQ) 둘 다 받아 보고, 최근 거래가 더 활발한 쪽을 씁니다
-        best = (None, pd.DataFrame(), {})
+        best = (None, pd.DataFrame(), {}, None)
         for suffix in (".KS", ".KQ"):
             df, meta = download(code + suffix)
             if df.empty:
@@ -148,6 +155,93 @@ def day_label(d):
     return f"{d.month}월 {d.day}일({WEEKDAY[d.weekday()]})"
 
 
+def tone(pct):
+    """등락률에 맞는 (css 이름, 화살표)"""
+    if pct is None or abs(pct) < 0.005:
+        return "flat", ""
+    return ("up", "▲") if pct > 0 else ("down", "▼")
+
+
+# ------------------------------------------------------------
+# 한 달 뒤 예상 (지난 5년 중 비슷한 흐름이었던 날 세기)
+# ------------------------------------------------------------
+def forecast(df):
+    """
+    흐름(state)을 세 가지로 나눕니다.
+      - 최근 한 달 평균가(20일)보다 높은가
+      - 최근 석 달 평균가(60일)보다 높은가
+      - 지난 1주일(5일) 동안 올랐는가
+    지금과 흐름이 같았던 지난날들이 20거래일 뒤 올랐는지 세어 '오를 가능성'으로 보여 줍니다.
+    그리고 같은 방법을 지난 2년 동안 그날그날 써 봤다면 몇 번 맞혔을지도 따져 봅니다.
+    """
+    c = df["Close"].astype(float)
+    ma20, ma60 = c.rolling(20).mean(), c.rolling(60).mean()
+    r5 = c / c.shift(5) - 1
+    fwd = c.shift(-HORIZON) / c - 1
+    valid = ma60.notna() & r5.notna()
+    state = ((c > ma20).astype(int) * 4 + (c > ma60).astype(int) * 2 + (r5 > 0).astype(int))
+    state = state.where(valid)
+
+    if not valid.iloc[-1]:
+        return None
+    cur_state = int(state.iloc[-1])
+    hist = pd.DataFrame({"s": state, "f": fwd}).dropna()
+    if len(hist) < 120:
+        return None
+
+    same = hist[hist["s"] == cur_state]
+    used_all = len(same) < MIN_SAME
+    pool = hist if used_all else same
+    p_up = float((pool["f"] > 0).mean())
+    q25, q50, q75 = (float(x) for x in pool["f"].quantile([0.25, 0.5, 0.75]))
+    last = float(c.iloc[-1])
+
+    # 지난 2년 동안 그날그날 써 봤다면? (그날까지 결과가 나온 날만 써서)
+    s_arr = state.to_numpy()
+    f_arr = fwd.to_numpy()
+    n = len(c)
+    cnt = np.zeros(8)
+    upc = np.zeros(8)
+    tot = up_tot = 0
+    hits = tries = always_up_hits = 0
+    start = max(0, n - HORIZON - TEST_DAYS)
+    for i in range(n):
+        j = i - HORIZON  # 오늘(i) 기준으로 결과가 이미 나온 날
+        if j >= 0 and not np.isnan(s_arr[j]) and not np.isnan(f_arr[j]):
+            k = int(s_arr[j])
+            cnt[k] += 1
+            upc[k] += f_arr[j] > 0
+            tot += 1
+            up_tot += f_arr[j] > 0
+        if i < start or np.isnan(s_arr[i]) or np.isnan(f_arr[i]) or tot < 120:
+            continue
+        k = int(s_arr[i])
+        p = upc[k] / cnt[k] if cnt[k] >= MIN_SAME else up_tot / tot
+        went_up = f_arr[i] > 0
+        hits += (p >= 0.5) == went_up
+        always_up_hits += went_up
+        tries += 1
+
+    words = [
+        "최근 한 달 평균가보다 " + ("높고" if cur_state & 4 else "낮고"),
+        "석 달 평균가보다 " + ("높고" if cur_state & 2 else "낮고"),
+        "지난 1주일 동안 " + ("올랐던" if cur_state & 1 else "내렸던"),
+    ]
+    return {
+        "p_up": p_up,
+        "n": int(len(pool)),
+        "n_up": int((pool["f"] > 0).sum()),
+        "used_all": used_all,
+        "state_words": ", ".join(words) + " 때",
+        "low": last * (1 + q25),
+        "mid": last * (1 + q50),
+        "high": last * (1 + q75),
+        "hit_rate": (hits / tries) if tries else None,
+        "always_up_rate": (always_up_hits / tries) if tries else None,
+        "tries": tries,
+    }
+
+
 # ------------------------------------------------------------
 # 그래프
 # ------------------------------------------------------------
@@ -162,16 +256,25 @@ def set_font():
     plt.rcParams["font.size"] = 22
 
 
-def draw_chart(df, cur, path, color):
+def draw_chart(df, cur, path, color, fc):
     start = df.index[-1] - pd.DateOffset(months=CHART_MONTHS)
     s = df.loc[df.index >= start, "Close"]
+    lo_v, hi_v = s.min(), s.max()
+    if fc:
+        lo_v, hi_v = min(lo_v, fc["low"]), max(hi_v, fc["high"])
+    pad = (hi_v - lo_v) * 0.08 or 1
 
     fig, ax = plt.subplots(figsize=(7.2, 4.6), dpi=150)
     ax.plot(s.index, s.values, color="#111111", linewidth=4)
-    ax.fill_between(s.index, s.values, s.min() - (s.max() - s.min()) * 0.08,
-                    color="#111111", alpha=0.06)
-    # 오른쪽 끝(마지막 가격)에 큰 점
-    ax.plot(s.index[-1], s.values[-1], "o", markersize=16, color=color, zorder=5)
+    ax.fill_between(s.index, s.values, lo_v - pad, color="#111111", alpha=0.06)
+
+    x0, y0 = s.index[-1], s.values[-1]
+    if fc:
+        # 한 달 뒤 예상 범위(가운데 절반)를 옅은 부채꼴로
+        x1 = x0 + pd.Timedelta(days=28)
+        ax.fill([x0, x1, x1], [y0, fc["low"], fc["high"]], color="#d4a017", alpha=0.35, linewidth=0)
+        ax.plot([x0, x1], [y0, fc["mid"]], color="#8a6100", linewidth=3, linestyle=(0, (4, 3)))
+    ax.plot(x0, y0, "o", markersize=16, color=color, zorder=5)
 
     ax.xaxis.set_major_locator(mdates.MonthLocator())
     ax.xaxis.set_major_formatter(mticker.FuncFormatter(
@@ -185,12 +288,59 @@ def draw_chart(df, cur, path, color):
     for side in ("top", "left", "right"):
         ax.spines[side].set_visible(False)
     ax.spines["bottom"].set_linewidth(1.5)
-    lo = s.min() - (s.max() - s.min()) * 0.08
-    ax.set_ylim(lo, s.max() + (s.max() - s.min()) * 0.08)
+    ax.set_ylim(lo_v - pad, hi_v + pad)
     ax.margins(x=0.02)
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)
+
+
+# ------------------------------------------------------------
+# 페이지 조각
+# ------------------------------------------------------------
+def change_since(c, days):
+    if len(c) <= days:
+        return None
+    return (float(c.iloc[-1]) / float(c.iloc[-1 - days]) - 1) * 100
+
+
+def period_box(label, pct):
+    if pct is None:
+        return f'<div class="box"><div class="bl">{label}</div><div class="bv flat">-</div></div>'
+    cls, arrow = tone(pct)
+    return (f'<div class="box"><div class="bl">{label}</div>'
+            f'<div class="bv {cls}">{arrow}{abs(pct):.1f}%</div></div>')
+
+
+def forecast_html(fc, cur):
+    if not fc:
+        return ('<div class="fc"><h3>한 달 뒤 예상</h3>'
+                '<p class="small">주가 기록이 짧아서 아직 계산하지 못했어요.</p></div>')
+    p = round(fc["p_up"] * 100)
+    if p >= 55:
+        cls, word = "up", "오른 적이 조금 더 많았어요"
+    elif p <= 45:
+        cls, word = "down", "내린 적이 조금 더 많았어요"
+    else:
+        cls, word = "flat", "오른 때와 내린 때가 비슷했어요"
+    basis = ("비슷한 날이 적어서 지난 5년 전체" if fc["used_all"]
+             else f"지난 5년 중 지금처럼 {fc['state_words']}")
+    test = ""
+    if fc["hit_rate"] is not None:
+        hit = round(fc["hit_rate"] * 100)
+        base = round(fc["always_up_rate"] * 100)
+        test = (f'<p class="small">이 방법을 지난 2년 동안 날마다 써 봤다면 100번 중 {hit}번 맞혔어요. '
+                f'(그냥 "오른다"고만 했다면 {base}번)</p>')
+    return f"""<div class="fc">
+  <h3>한 달 뒤 예상 <span class="tag">참고만 하세요</span></h3>
+  <p class="fcp">오를 가능성 <b class="{cls}">{p}%</b></p>
+  <div class="bar"><div class="barup" style="width:{p}%"></div></div>
+  <p class="fcw {cls}">지금과 비슷했던 때는 한 달 뒤 {word}</p>
+  <p class="fcr">예상 가격 범위<br><b>{money(fc['low'], cur)} ~ {money(fc['high'], cur)}</b></p>
+  <p class="small">{basis}의 {fc['n']}번 가운데 {fc['n_up']}번이 한 달 뒤 올랐어요.
+     가격 범위는 그때 한 달 뒤 가격의 가운데 절반이에요.</p>
+  {test}
+</div>"""
 
 
 # ------------------------------------------------------------
@@ -206,54 +356,69 @@ def build():
 
     rows, sections, ok = [], [], 0
     status = []  # 점검용: 종목별로 어느 날까지 받았는지
+    stamp = int(time.time())
     for i, (code, name) in enumerate(read_list(), start=1):
         print(f"[{code}] 받는 중...", end=" ", flush=True)
         symbol, df, meta = resolve(code)
         if not name:
             name = meta.get("shortName") or meta.get("longName") or code
         name_h = html.escape(name)
+        key = html.escape(code)
+        star = (f'<button class="star" data-key="{key}" aria-pressed="false">'
+                f'<span class="si">☆</span><span class="st">즐겨찾기</span></button>')
         if symbol is None or len(df) < 2:
             print("못 받음")
-            rows.append(f'<a class="row" href="#s{i}"><span class="n">{name_h}</span>'
-                        f'<span class="c flat">정보 없음</span></a>')
-            sections.append(f'<section id="s{i}"><h2>{name_h}</h2>'
-                            f'<p class="sub">오늘은 이 종목 가격을 받아 오지 못했어요.</p></section>')
+            rows.append(f'<a class="row" data-key="{key}" href="#s{i}"><span class="n">'
+                        f'<span class="rs">★</span>{name_h}</span><span class="c flat">정보 없음</span></a>')
+            sections.append(f'<section id="s{i}" data-key="{key}"><div class="head"><h2>{name_h}</h2>{star}</div>'
+                            f'<p class="small">오늘은 이 종목 가격을 받아 오지 못했어요.</p></section>')
             continue
 
         cur = currency_of(symbol, meta)
+        c = df["Close"].astype(float)
+        last, prev = float(c.iloc[-1]), float(c.iloc[-2])
+        diff, pct = last - prev, (last / prev - 1) * 100
+        cls, arrow = tone(pct)
+        color = {"up": UP_COLOR, "down": DOWN_COLOR}.get(cls, FLAT_COLOR)
+        if cls == "flat":
+            words = "어제와 같아요"
+        else:
+            words = f"어제보다 {money(abs(diff), cur)} {'올랐어요' if cls == 'up' else '내렸어요'}"
+
+        fc = forecast(df)
+        year = c.tail(252)
+        chart = f"charts/{symbol.replace('.', '_')}.png"
+        draw_chart(df, cur, os.path.join(OUT_DIR, chart), color, fc)
+        when = day_label(df.index[-1])
+        ok += 1
+        print(f"완료 ({symbol}, {when}, {pct:+.2f}%, 예상 {round(fc['p_up'], 3) if fc else '-'})")
+
         rmt = to_datetime(meta.get("regularMarketTime"), "Asia/Seoul")
         status.append({"code": code, "symbol": symbol, "last_day": str(df.index[-1].date()),
-                       "last_close": float(df["Close"].iloc[-1]),
-                       "market_price": meta.get("regularMarketPrice"),
-                       "market_time_kst": rmt.isoformat() if rmt else None})
-        last, prev = float(df["Close"].iloc[-1]), float(df["Close"].iloc[-2])
-        diff, pct = last - prev, (last / prev - 1) * 100
-        if abs(pct) < 0.005:
-            cls, color, arrow, words = "flat", FLAT_COLOR, "", "어제와 같아요"
-        elif diff > 0:
-            cls, color, arrow, words = "up", UP_COLOR, "▲", f"{money(abs(diff), cur)} 올랐어요"
-        else:
-            cls, color, arrow, words = "down", DOWN_COLOR, "▼", f"{money(abs(diff), cur)} 내렸어요"
-
-        chart = f"charts/{symbol.replace('.', '_')}.png"
-        draw_chart(df, cur, os.path.join(OUT_DIR, chart), color)
-        when = day_label(df.index[-1])
-        stamp = int(time.time())
-        ok += 1
-        print(f"완료 ({symbol}, {when}, {pct:+.2f}%)")
+                       "last_close": last, "market_price": meta.get("regularMarketPrice"),
+                       "market_time_kst": rmt.isoformat() if rmt else None,
+                       "forecast": ({k: (round(v, 4) if isinstance(v, float) else v)
+                                     for k, v in fc.items()} if fc else None)})
 
         rows.append(
-            f'<a class="row" href="#s{i}"><span class="n">{name_h}</span>'
+            f'<a class="row" data-key="{key}" href="#s{i}"><span class="n"><span class="rs">★</span>{name_h}</span>'
             f'<span class="c {cls}">{arrow} {abs(pct):.1f}%</span></a>')
         sections.append(f"""
-<section id="s{i}">
-  <h2>{name_h}</h2>
+<section id="s{i}" data-key="{key}">
+  <div class="head"><h2>{name_h}</h2>{star}</div>
   <p class="price">{money(last, cur)}</p>
-  <p class="chg {cls}">{arrow} {words}<br><span class="pct">({pct:+.1f}%)</span></p>
-  <p class="sub">{when} 마감 가격, 그 전날과 비교</p>
-  <img src="{chart}?v={stamp}" alt="{name_h} 최근 {CHART_MONTHS}개월 그래프" width="1080" height="690">
-  <p class="sub">최근 {CHART_MONTHS}개월 그래프예요. 맨 오른쪽 점이 지금 가격이에요.</p>
-  <a class="top" href="#top">맨 위로</a>
+  <p class="chg {cls}">{arrow} {words} <span class="pct">({pct:+.1f}%)</span></p>
+  <p class="small">{when} 마감 가격이에요</p>
+  <div class="boxes">
+    {period_box("1주 전보다", change_since(c, 5))}
+    {period_box("1달 전보다", change_since(c, 21))}
+    {period_box("1년 전보다", change_since(c, 252))}
+  </div>
+  <img src="{chart}?v={stamp}" alt="{name_h} 최근 {CHART_MONTHS}개월 그래프" width="1080" height="690" loading="lazy">
+  <p class="small">최근 {CHART_MONTHS}개월 그래프예요. 맨 오른쪽 점이 지금 가격이고, 노란 부분이 한 달 뒤 예상 범위예요.</p>
+  <p class="yr">1년 중 가장 비쌀 때 <b>{money(float(year.max()), cur)}</b><br>1년 중 가장 쌀 때 <b>{money(float(year.min()), cur)}</b></p>
+  {forecast_html(fc, cur)}
+  <a class="top" href="#top">▲ 맨 위로</a>
 </section>""")
 
     if ok == 0:
@@ -265,7 +430,18 @@ def build():
     h12 = now.hour % 12 or 12
     updated = f"{now.month}월 {now.day}일({WEEKDAY[now.weekday()]}) {ampm} {h12}시 {now.minute}분"
 
-    page = f"""<!DOCTYPE html>
+    page = PAGE.format(updated=updated, rows="".join(rows), sections="".join(sections),
+                       up=UP_COLOR, down=DOWN_COLOR, flat=FLAT_COLOR)
+    with open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf-8") as f:
+        f.write(page)
+    with open(os.path.join(OUT_DIR, "status.json"), "w", encoding="utf-8") as f:
+        json.dump({"updated_kst": now.isoformat(), "items": status}, f, ensure_ascii=False, indent=1)
+    # GitHub Pages 가 파일을 그대로 쓰도록
+    open(os.path.join(OUT_DIR, ".nojekyll"), "w").close()
+    print(f"\n완료: {ok}개 종목, {updated}")
+
+
+PAGE = """<!DOCTYPE html>
 <html lang="ko"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -279,55 +455,132 @@ def build():
 <link rel="manifest" href="manifest.webmanifest">
 <style>
   * {{ box-sizing: border-box; }}
-  body {{ margin: 0; padding: 16px 16px 40px; background: #fff; color: #000;
+  html {{ font-size: 22px; }}
+  html.big {{ font-size: 27px; }}
+  body {{ margin: 0; padding: 0.7rem 0.7rem 2rem; background: #fff; color: #000;
          font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-         font-size: 22px; line-height: 1.45; -webkit-text-size-adjust: 100%; }}
-  h1 {{ font-size: 34px; margin: 4px 0 2px; }}
-  .upd {{ font-size: 20px; color: #333; margin: 0 0 14px; }}
-  .list {{ border: 3px solid #000; border-radius: 14px; overflow: hidden; margin-bottom: 8px; }}
-  .row {{ display: flex; justify-content: space-between; align-items: center; gap: 10px;
-          padding: 16px 14px; color: #000; text-decoration: none; border-top: 2px solid #ccc;
-          font-size: 25px; font-weight: 700; }}
+         font-size: 1rem; line-height: 1.45; -webkit-text-size-adjust: 100%; }}
+  h1 {{ font-size: 1.55rem; margin: 0.2rem 0 0; }}
+  .upd {{ font-size: 0.9rem; color: #333; margin: 0 0 0.6rem; }}
+  .ctrl {{ display: flex; gap: 0.4rem; margin: 0 0 0.7rem; }}
+  .ctrl button {{ flex: 1; font-size: 0.95rem; font-weight: 700; padding: 0.6rem 0.3rem;
+                 border: 3px solid #000; border-radius: 0.6rem; background: #fff; color: #000; }}
+  .ctrl button[aria-pressed="true"] {{ background: #000; color: #fff; }}
+  .list {{ border: 3px solid #000; border-radius: 0.6rem; overflow: hidden; margin-bottom: 0.3rem; }}
+  .row {{ display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;
+          padding: 0.7rem 0.6rem; color: #000; text-decoration: none; border-top: 2px solid #ccc;
+          font-size: 1.15rem; font-weight: 700; }}
   .row:first-child {{ border-top: 0; }}
   .row .c {{ white-space: nowrap; }}
-  .hint {{ font-size: 18px; color: #444; margin: 0 0 18px; }}
-  section {{ border-top: 6px solid #000; padding: 18px 0 26px; }}
-  h2 {{ font-size: 32px; margin: 0 0 6px; }}
-  .price {{ font-size: 40px; font-weight: 800; margin: 0; }}
-  .chg {{ font-size: 30px; font-weight: 800; margin: 4px 0 6px; }}
-  .pct {{ font-size: 26px; }}
-  .up {{ color: {UP_COLOR}; }} .down {{ color: {DOWN_COLOR}; }} .flat {{ color: {FLAT_COLOR}; }}
-  .sub {{ font-size: 19px; color: #333; margin: 6px 0; }}
-  img {{ width: 100%; height: auto; display: block; margin: 10px 0 4px; }}
-  .top {{ display: inline-block; font-size: 20px; color: #000; margin-top: 6px; }}
-  .btn {{ display: block; width: 100%; margin: 24px 0 10px; padding: 18px; font-size: 24px; font-weight: 700;
-          border: 3px solid #000; border-radius: 14px; background: #f3f3f3; color: #000; }}
-  .foot {{ font-size: 17px; color: #555; }}
+  .rs {{ color: #e0a000; display: none; margin-right: 0.2rem; }}
+  .row.fav .rs {{ display: inline; }}
+  .hint {{ font-size: 0.82rem; color: #444; margin: 0 0 0.8rem; }}
+  .empty {{ display: none; font-size: 1rem; border: 3px dashed #999; border-radius: 0.6rem; padding: 0.8rem; }}
+  body.only .empty.show {{ display: block; }}
+  body.only .row:not(.fav), body.only section:not(.fav) {{ display: none; }}
+  section {{ border-top: 6px solid #000; padding: 0.8rem 0 1.2rem; }}
+  .head {{ display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }}
+  h2 {{ font-size: 1.45rem; margin: 0; }}
+  .star {{ flex: none; font-size: 0.8rem; font-weight: 700; padding: 0.3rem 0.5rem; border: 3px solid #000;
+           border-radius: 0.6rem; background: #fff; color: #000; display: flex; flex-direction: column;
+           align-items: center; line-height: 1.1; }}
+  .star .si {{ font-size: 1.5rem; }}
+  .star[aria-pressed="true"] {{ background: #fff4cc; border-color: #c08a00; }}
+  .star[aria-pressed="true"] .si {{ color: #e0a000; }}
+  .price {{ font-size: 1.85rem; font-weight: 800; margin: 0.2rem 0 0; }}
+  .chg {{ font-size: 1.2rem; font-weight: 800; margin: 0.1rem 0 0.2rem; }}
+  .pct {{ font-size: 1rem; }}
+  .up {{ color: {up}; }} .down {{ color: {down}; }} .flat {{ color: {flat}; }}
+  .small {{ font-size: 0.85rem; color: #333; margin: 0.3rem 0; }}
+  .boxes {{ display: flex; gap: 0.3rem; margin: 0.5rem 0; }}
+  .box {{ flex: 1; border: 2px solid #bbb; border-radius: 0.5rem; padding: 0.35rem 0.2rem; text-align: center; }}
+  .bl {{ font-size: 0.78rem; color: #333; }}
+  .bv {{ font-size: 1.1rem; font-weight: 800; }}
+  img {{ width: 100%; height: auto; display: block; margin: 0.5rem 0 0.2rem; }}
+  .yr {{ font-size: 0.95rem; margin: 0.5rem 0; }}
+  .fc {{ background: #fff8e6; border: 3px solid #c08a00; border-radius: 0.6rem; padding: 0.6rem 0.7rem; margin: 0.7rem 0 0.3rem; }}
+  .fc h3 {{ font-size: 1.15rem; margin: 0 0 0.3rem; }}
+  .tag {{ font-size: 0.75rem; font-weight: 700; background: #6b4b00; color: #fff; border-radius: 0.4rem;
+          padding: 0.1rem 0.35rem; vertical-align: middle; }}
+  .fcp {{ font-size: 1.15rem; margin: 0; }}
+  .fcp b {{ font-size: 2rem; }}
+  .bar {{ height: 0.7rem; background: {down}; border-radius: 0.35rem; overflow: hidden; opacity: 0.8; margin: 0.2rem 0; }}
+  .barup {{ height: 100%; background: {up}; }}
+  .fcw {{ font-size: 1rem; font-weight: 700; margin: 0.2rem 0; }}
+  .fcr {{ font-size: 0.95rem; margin: 0.4rem 0; }}
+  .fcr b {{ font-size: 1.15rem; }}
+  .top {{ display: inline-block; font-size: 0.95rem; color: #000; margin-top: 0.4rem; padding: 0.3rem 0; }}
+  .btn {{ display: block; width: 100%; margin: 1rem 0 0.5rem; padding: 0.8rem; font-size: 1.05rem; font-weight: 700;
+          border: 3px solid #000; border-radius: 0.6rem; background: #f3f3f3; color: #000; }}
+  .foot {{ font-size: 0.8rem; color: #555; }}
 </style></head>
 <body id="top">
 <h1>오늘의 주가</h1>
 <p class="upd">{updated}에 새로 받았어요</p>
-<div class="list">{''.join(rows)}</div>
-<p class="hint">종목 이름을 누르면 자세히 볼 수 있어요.</p>
-{''.join(sections)}
+<div class="ctrl">
+  <button id="onlyBtn" aria-pressed="false">★ 즐겨찾기만</button>
+  <button id="bigBtn" aria-pressed="false">가 글씨 크게</button>
+</div>
+<p class="empty" id="empty">아직 즐겨찾기한 종목이 없어요. "즐겨찾기만"을 한 번 더 눌러 전체를 보신 뒤, 종목 이름 옆 ☆ 버튼을 누르세요.</p>
+<div class="list" id="list">{rows}</div>
+<p class="hint">종목 이름을 누르면 자세히 볼 수 있어요. ☆ 를 누르면 즐겨찾기가 되어 맨 위로 올라와요.</p>
+<div id="secs">{sections}</div>
 <button class="btn" onclick="location.reload()">다시 불러오기</button>
-<p class="foot">평일 아침·저녁에 자동으로 새로 받아요. 지난 가격을 보여 줄 뿐, 앞으로를 예측하지 않아요. 자료: 야후 파이낸스</p>
+<p class="foot">평일 아침·저녁에 자동으로 새로 받아요. "한 달 뒤 예상"은 지난 가격 기록으로 계산한 참고 숫자일 뿐, 실제 주가는 뉴스나 경제 사정에 따라 얼마든지 다르게 움직여요. 사고팔 때는 이 숫자만 보고 정하지 마세요. 자료: 야후 파이낸스</p>
 <script>
+(function () {{
+  var KEY_FAV = "favStocks", KEY_ONLY = "favOnly", KEY_BIG = "bigText";
+  function load(k, d) {{ try {{ var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }} catch (e) {{ return d; }} }}
+  function save(k, v) {{ try {{ localStorage.setItem(k, JSON.stringify(v)); }} catch (e) {{}} }}
+  var favs = load(KEY_FAV, []);
+  var list = document.getElementById("list"), secs = document.getElementById("secs");
+  var rows = Array.prototype.slice.call(list.querySelectorAll(".row"));
+  var sections = Array.prototype.slice.call(secs.querySelectorAll("section"));
+
+  function apply() {{
+    function isFav(el) {{ return favs.indexOf(el.getAttribute("data-key")) >= 0; }}
+    // 즐겨찾기를 맨 위로, 나머지는 원래 순서대로
+    [[rows, list], [sections, secs]].forEach(function (pair) {{
+      var items = pair[0], box = pair[1];
+      items.filter(isFav).concat(items.filter(function (e) {{ return !isFav(e); }}))
+           .forEach(function (e) {{ e.classList.toggle("fav", isFav(e)); box.appendChild(e); }});
+    }});
+    document.querySelectorAll(".star").forEach(function (b) {{
+      var on = favs.indexOf(b.getAttribute("data-key")) >= 0;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.querySelector(".si").textContent = on ? "★" : "☆";
+      b.querySelector(".st").textContent = on ? "즐겨찾기 됨" : "즐겨찾기";
+    }});
+    var only = load(KEY_ONLY, false);
+    document.body.classList.toggle("only", only);
+    document.getElementById("onlyBtn").setAttribute("aria-pressed", only ? "true" : "false");
+    document.getElementById("empty").classList.toggle("show", favs.length === 0);
+    var big = load(KEY_BIG, false);
+    document.documentElement.classList.toggle("big", big);
+    document.getElementById("bigBtn").setAttribute("aria-pressed", big ? "true" : "false");
+    document.getElementById("bigBtn").textContent = big ? "가 글씨 보통" : "가 글씨 크게";
+  }}
+
+  document.querySelectorAll(".star").forEach(function (b) {{
+    b.addEventListener("click", function () {{
+      var k = b.getAttribute("data-key"), i = favs.indexOf(k);
+      if (i >= 0) favs.splice(i, 1); else favs.push(k);
+      save(KEY_FAV, favs); apply();
+      b.scrollIntoView({{ block: "center" }});
+    }});
+  }});
+  document.getElementById("onlyBtn").addEventListener("click", function () {{ save(KEY_ONLY, !load(KEY_ONLY, false)); apply(); }});
+  document.getElementById("bigBtn").addEventListener("click", function () {{ save(KEY_BIG, !load(KEY_BIG, false)); apply(); }});
+  apply();
+
   // 홈 화면 아이콘으로 다시 열었을 때 오래된 화면이면 새로 불러옵니다
   var loaded = Date.now();
   document.addEventListener("visibilitychange", function () {{
     if (document.visibilityState === "visible" && Date.now() - loaded > 30 * 60 * 1000) location.reload();
   }});
+}})();
 </script>
 </body></html>"""
-
-    with open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf-8") as f:
-        f.write(page)
-    with open(os.path.join(OUT_DIR, "status.json"), "w", encoding="utf-8") as f:
-        json.dump({"updated_kst": now.isoformat(), "items": status}, f, ensure_ascii=False, indent=1)
-    # GitHub Pages 가 파일을 그대로 쓰도록
-    open(os.path.join(OUT_DIR, ".nojekyll"), "w").close()
-    print(f"\n완료: {ok}개 종목, {updated}")
 
 
 if __name__ == "__main__":
