@@ -83,15 +83,28 @@ def download(symbol, tries=3):
     return pd.DataFrame(), {}
 
 
+def to_datetime(v, tzname):
+    """야후 시각 값(숫자 또는 날짜)을 그 거래소 시간대의 datetime 으로 바꿉니다."""
+    if v is None:
+        return None
+    try:
+        if isinstance(v, (int, float)):
+            return datetime.fromtimestamp(int(v), ZoneInfo(tzname))
+        ts = pd.Timestamp(v)
+        if ts.tzinfo is None:
+            ts = ts.tz_localize("UTC")
+        return ts.tz_convert(tzname).to_pydatetime()
+    except Exception:
+        return None
+
+
 def add_latest(df, meta, tzname):
     """야후가 마지막 날 종가를 아직 일봉에 안 넣었으면, 현재가 정보로 채웁니다."""
-    price, ts = meta.get("regularMarketPrice"), meta.get("regularMarketTime")
-    if not price or not ts:
+    price = meta.get("regularMarketPrice")
+    when = to_datetime(meta.get("regularMarketTime"), tzname)
+    if not price or when is None:
         return df
-    try:
-        day = pd.Timestamp(datetime.fromtimestamp(int(ts), ZoneInfo(tzname)).date())
-    except Exception:
-        return df
+    day = pd.Timestamp(when.date())
     if df.empty or day > df.index[-1]:
         df.loc[day, ["Close", "Volume"]] = [float(price), float(meta.get("regularMarketVolume") or 0)]
     return df
@@ -208,11 +221,11 @@ def build():
             continue
 
         cur = currency_of(symbol, meta)
-        rmt = meta.get("regularMarketTime")
+        rmt = to_datetime(meta.get("regularMarketTime"), "Asia/Seoul")
         status.append({"code": code, "symbol": symbol, "last_day": str(df.index[-1].date()),
                        "last_close": float(df["Close"].iloc[-1]),
                        "market_price": meta.get("regularMarketPrice"),
-                       "market_time_kst": (datetime.fromtimestamp(int(rmt), KST).isoformat() if rmt else None)})
+                       "market_time_kst": rmt.isoformat() if rmt else None})
         last, prev = float(df["Close"].iloc[-1]), float(df["Close"].iloc[-2])
         diff, pct = last - prev, (last / prev - 1) * 100
         if abs(pct) < 0.005:
