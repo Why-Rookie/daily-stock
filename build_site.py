@@ -427,7 +427,7 @@ def build():
             won_diff = f"(약 {won_approx(abs(diff) * rate):,.0f}원)" if rate else ""
             words = f"어제보다 {money(abs(diff), cur)}{won_diff} {updown}"
         won_line = (f'<p class="won">우리 돈으로 약 <b>{won_approx(last * rate):,.0f}원</b>'
-                    f' <span class="small">(1달러 = {fx:,.0f}원)</span></p>') if rate else ""
+                    f' <span class="small nw">(1달러 = {fx:,.0f}원)</span></p>') if rate else ""
         big = abs(pct) >= MOVER_PCT
         if big:
             movers.append(f'<a href="#s{i}" class="{cls}">{name_h} {arrow}{abs(pct):.1f}%</a>')
@@ -597,6 +597,7 @@ PAGE = """<!DOCTYPE html>
           border: 0; border-radius: 0.8rem; background: #2e7d32; color: #fff; }}
   .foot {{ font-size: 0.8rem; color: #3d5c40; }}
   .won {{ font-size: 1.1rem; margin: 0.1rem 0 0; }}
+  .nw {{ white-space: nowrap; }}
   .listen {{ display: block; width: 100%; margin: 0 0 0.7rem; padding: 0.65rem; font-size: 1rem; font-weight: 700;
              border: 0; border-radius: 0.8rem; background: #2e7d32; color: #fff; }}
   .say {{ font-size: 0.95rem; font-weight: 700; padding: 0.45rem 0.8rem; margin: 0.3rem 0;
