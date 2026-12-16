@@ -294,8 +294,8 @@ def draw_chart(df, cur, path, color, fc):
     pad = (hi_v - lo_v) * 0.08 or 1
 
     fig, ax = plt.subplots(figsize=(7.2, 4.6), dpi=150)
-    ax.plot(s.index, s.values, color="#111111", linewidth=4)
-    ax.fill_between(s.index, s.values, lo_v - pad, color="#111111", alpha=0.06)
+    ax.plot(s.index, s.values, color="#1b5e20", linewidth=4)
+    ax.fill_between(s.index, s.values, lo_v - pad, color="#2e7d32", alpha=0.12)
 
     x0, y0 = s.index[-1], s.values[-1]
     if fc:
@@ -525,7 +525,7 @@ PAGE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>오늘의 주가</title>
-<meta name="theme-color" content="#c00000">
+<meta name="theme-color" content="#1b5e20">
 <meta name="apple-mobile-web-app-title" content="주가">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -536,48 +536,52 @@ PAGE = """<!DOCTYPE html>
   * {{ box-sizing: border-box; }}
   html {{ font-size: 22px; }}
   html.big {{ font-size: 27px; }}
-  body {{ margin: 0; padding: 0.7rem 0.7rem 2rem; background: #fff; color: #000;
+  body {{ margin: 0; padding: 0 0.6rem 2rem; background: #eef7ef; color: #0f2a12;
          font-family: -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
          font-size: 1rem; line-height: 1.45; -webkit-text-size-adjust: 100%; }}
-  h1 {{ font-size: 1.55rem; margin: 0.2rem 0 0; }}
-  .upd {{ font-size: 0.9rem; color: #333; margin: 0 0 0.6rem; }}
-  .ctrl {{ display: flex; gap: 0.4rem; margin: 0 0 0.7rem; }}
+  .band {{ background: #1b5e20; color: #fff; margin: 0 -0.6rem 0.7rem; padding: 0.7rem 0.8rem 0.6rem;
+          border-radius: 0 0 1rem 1rem; }}
+  h1 {{ font-size: 1.55rem; margin: 0; }}
+  .upd {{ font-size: 0.9rem; color: #e3f4e4; margin: 0.1rem 0 0; }}
+  .ctrl {{ display: flex; gap: 0.4rem; margin: 0 0 0.6rem; }}
   .ctrl button {{ flex: 1; font-size: 0.95rem; font-weight: 700; padding: 0.6rem 0.3rem;
-                 border: 3px solid #000; border-radius: 0.6rem; background: #fff; color: #000; }}
-  .ctrl button[aria-pressed="true"] {{ background: #000; color: #fff; }}
-  .list {{ border: 3px solid #000; border-radius: 0.6rem; overflow: hidden; margin-bottom: 0.3rem; }}
+                 border: 3px solid #2e7d32; border-radius: 0.7rem; background: #fff; color: #1b5e20; }}
+  .ctrl button[aria-pressed="true"] {{ background: #2e7d32; color: #fff; }}
+  .list {{ border: 3px solid #2e7d32; border-radius: 0.8rem; overflow: hidden; margin-bottom: 0.3rem; background: #fff; }}
   .row {{ display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;
-          padding: 0.7rem 0.6rem; color: #000; text-decoration: none; border-top: 2px solid #ccc;
+          padding: 0.7rem 0.6rem; color: #0f2a12; text-decoration: none; border-top: 2px solid #cfe8d1;
           font-size: 1.15rem; font-weight: 700; }}
   .row:first-child {{ border-top: 0; }}
+  .row.fav {{ background: #fffbe6; }}
   .row .c {{ white-space: nowrap; }}
   .rs {{ color: #e0a000; display: none; margin-right: 0.2rem; }}
   .row.fav .rs {{ display: inline; }}
-  .hint {{ font-size: 0.82rem; color: #444; margin: 0 0 0.8rem; }}
-  .empty {{ display: none; font-size: 1rem; border: 3px dashed #999; border-radius: 0.6rem; padding: 0.8rem; }}
+  .hint {{ font-size: 0.82rem; color: #2f5233; margin: 0 0 0.8rem; }}
+  .empty {{ display: none; font-size: 1rem; border: 3px dashed #66a86a; background: #fff; border-radius: 0.8rem; padding: 0.8rem; }}
   body.only .empty.show {{ display: block; }}
   body.only .row:not(.fav), body.only section:not(.fav) {{ display: none; }}
-  section {{ border-top: 6px solid #000; padding: 0.8rem 0 1.2rem; }}
+  section {{ background: #fff; border: 3px solid #2e7d32; border-top-width: 0.5rem; border-radius: 0.9rem;
+            padding: 0.7rem 0.7rem 0.9rem; margin: 0 0 0.9rem; }}
   .head {{ display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; }}
-  h2 {{ font-size: 1.45rem; margin: 0; }}
-  .star {{ flex: none; font-size: 0.8rem; font-weight: 700; padding: 0.3rem 0.5rem; border: 3px solid #000;
-           border-radius: 0.6rem; background: #fff; color: #000; display: flex; flex-direction: column;
+  h2 {{ font-size: 1.45rem; margin: 0; color: #1b5e20; }}
+  .star {{ flex: none; font-size: 0.8rem; font-weight: 700; padding: 0.3rem 0.5rem; border: 3px solid #2e7d32;
+           border-radius: 0.7rem; background: #fff; color: #1b5e20; display: flex; flex-direction: column;
            align-items: center; line-height: 1.1; }}
   .star .si {{ font-size: 1.5rem; }}
-  .star[aria-pressed="true"] {{ background: #fff4cc; border-color: #c08a00; }}
+  .star[aria-pressed="true"] {{ background: #fff4cc; border-color: #c08a00; color: #6b4b00; }}
   .star[aria-pressed="true"] .si {{ color: #e0a000; }}
   .price {{ font-size: 1.85rem; font-weight: 800; margin: 0.2rem 0 0; }}
   .chg {{ font-size: 1.2rem; font-weight: 800; margin: 0.1rem 0 0.2rem; }}
   .pct {{ font-size: 1rem; }}
   .up {{ color: {up}; }} .down {{ color: {down}; }} .flat {{ color: {flat}; }}
-  .small {{ font-size: 0.85rem; color: #333; margin: 0.3rem 0; }}
+  .small {{ font-size: 0.85rem; color: #2f5233; margin: 0.3rem 0; }}
   .boxes {{ display: flex; gap: 0.3rem; margin: 0.5rem 0; }}
-  .box {{ flex: 1; border: 2px solid #bbb; border-radius: 0.5rem; padding: 0.35rem 0.2rem; text-align: center; }}
-  .bl {{ font-size: 0.78rem; color: #333; }}
+  .box {{ flex: 1; border: 2px solid #a5d6a7; background: #f3faf3; border-radius: 0.6rem; padding: 0.35rem 0.2rem; text-align: center; }}
+  .bl {{ font-size: 0.78rem; color: #2f5233; }}
   .bv {{ font-size: 1.1rem; font-weight: 800; }}
   img {{ width: 100%; height: auto; display: block; margin: 0.5rem 0 0.2rem; }}
   .yr {{ font-size: 0.95rem; margin: 0.5rem 0; }}
-  .fc {{ background: #fff8e6; border: 3px solid #c08a00; border-radius: 0.6rem; padding: 0.6rem 0.7rem; margin: 0.7rem 0 0.3rem; }}
+  .fc {{ background: #fff8e6; border: 3px solid #c08a00; border-radius: 0.8rem; padding: 0.6rem 0.7rem; margin: 0.7rem 0 0.3rem; }}
   .fc h3 {{ font-size: 1.15rem; margin: 0 0 0.3rem; }}
   .tag {{ font-size: 0.75rem; font-weight: 700; background: #6b4b00; color: #fff; border-radius: 0.4rem;
           padding: 0.1rem 0.35rem; vertical-align: middle; }}
@@ -588,40 +592,40 @@ PAGE = """<!DOCTYPE html>
   .fcw {{ font-size: 1rem; font-weight: 700; margin: 0.2rem 0; }}
   .fcr {{ font-size: 0.95rem; margin: 0.4rem 0; }}
   .fcr b {{ font-size: 1.15rem; }}
-  .top {{ display: inline-block; font-size: 0.95rem; color: #000; margin-top: 0.4rem; padding: 0.3rem 0; }}
+  .top {{ display: inline-block; font-size: 0.95rem; color: #1b5e20; font-weight: 700; margin-top: 0.4rem; padding: 0.3rem 0; }}
   .btn {{ display: block; width: 100%; margin: 1rem 0 0.5rem; padding: 0.8rem; font-size: 1.05rem; font-weight: 700;
-          border: 3px solid #000; border-radius: 0.6rem; background: #f3f3f3; color: #000; }}
-  .foot {{ font-size: 0.8rem; color: #555; }}
+          border: 0; border-radius: 0.8rem; background: #2e7d32; color: #fff; }}
+  .foot {{ font-size: 0.8rem; color: #3d5c40; }}
   .won {{ font-size: 1.1rem; margin: 0.1rem 0 0; }}
-  .listen {{ display: block; width: 100%; margin: 0 0 0.7rem; padding: 0.6rem; font-size: 1rem; font-weight: 700;
-             border: 3px solid #000; border-radius: 0.6rem; background: #eef4ff; color: #000; }}
+  .listen {{ display: block; width: 100%; margin: 0 0 0.7rem; padding: 0.65rem; font-size: 1rem; font-weight: 700;
+             border: 0; border-radius: 0.8rem; background: #2e7d32; color: #fff; }}
   .say {{ font-size: 0.95rem; font-weight: 700; padding: 0.45rem 0.8rem; margin: 0.3rem 0;
-          border: 3px solid #000; border-radius: 0.6rem; background: #eef4ff; color: #000; }}
-  .say.on, .listen.on {{ background: #000; color: #fff; }}
-  .movers {{ border: 3px solid #c08a00; background: #fff8e6; border-radius: 0.6rem; padding: 0.5rem 0.6rem;
+          border: 3px solid #2e7d32; border-radius: 0.7rem; background: #e8f5e9; color: #1b5e20; }}
+  .say.on, .listen.on {{ background: #0f3d13; color: #fff; border-color: #0f3d13; }}
+  .movers {{ border: 3px solid #c08a00; background: #fff8e6; border-radius: 0.8rem; padding: 0.5rem 0.6rem;
              margin: 0 0 0.7rem; font-size: 1rem; }}
   .movers a {{ font-weight: 800; text-decoration: none; white-space: nowrap; }}
   .mv {{ font-size: 0.7rem; font-weight: 700; background: #c08a00; color: #fff; border-radius: 0.4rem;
          padding: 0.05rem 0.3rem; margin-left: 0.3rem; vertical-align: middle; white-space: nowrap; }}
   .badge {{ display: inline-block; font-size: 0.9rem; font-weight: 800; border: 2px solid currentColor;
             border-radius: 0.5rem; padding: 0.1rem 0.4rem; margin: 0.3rem 0 0; background: #fff8e6; }}
-  .mine {{ display: none; border: 3px solid #555; border-radius: 0.6rem; padding: 0.5rem 0.6rem; margin: 0.5rem 0;
-           font-size: 1rem; background: #f6f6f6; }}
+  .mine {{ display: none; border: 3px solid #2e7d32; border-radius: 0.8rem; padding: 0.5rem 0.6rem; margin: 0.5rem 0;
+           font-size: 1rem; background: #e8f5e9; }}
   .mine.show {{ display: block; }}
   .mine b {{ font-size: 1.25rem; }}
-  .buy {{ border: 2px solid #999; border-radius: 0.6rem; padding: 0.4rem 0.6rem; margin: 0.7rem 0 0.3rem; }}
-  .buy summary {{ font-size: 1rem; font-weight: 700; padding: 0.2rem 0; }}
+  .buy {{ border: 2px solid #66a86a; background: #f3faf3; border-radius: 0.8rem; padding: 0.4rem 0.6rem; margin: 0.7rem 0 0.3rem; }}
+  .buy summary {{ font-size: 1rem; font-weight: 700; padding: 0.2rem 0; color: #1b5e20; }}
   .buy label {{ display: block; font-size: 0.95rem; margin: 0.4rem 0; }}
-  .buy input {{ display: block; width: 100%; font-size: 1.2rem; padding: 0.4rem; margin-top: 0.15rem;
-               border: 2px solid #000; border-radius: 0.4rem; }}
+  .buy input {{ display: block; width: 100%; font-size: 1.2rem; padding: 0.4rem; margin-top: 0.15rem; background: #fff;
+               border: 2px solid #2e7d32; border-radius: 0.5rem; }}
   .bbtn {{ display: flex; gap: 0.4rem; }}
-  .bbtn button {{ flex: 1; font-size: 1rem; font-weight: 700; padding: 0.5rem; border: 3px solid #000;
-                 border-radius: 0.6rem; background: #fff; color: #000; }}
-  .bbtn .bsave {{ background: #000; color: #fff; }}
+  .bbtn button {{ flex: 1; font-size: 1rem; font-weight: 700; padding: 0.5rem; border: 3px solid #2e7d32;
+                 border-radius: 0.7rem; background: #fff; color: #1b5e20; }}
+  .bbtn .bsave {{ background: #2e7d32; color: #fff; }}
 </style></head>
 <body id="top">
-<h1>오늘의 주가</h1>
-<p class="upd">{updated}에 새로 받았어요</p>
+<div class="band"><h1>오늘의 주가</h1>
+<p class="upd">{updated}에 새로 받았어요</p></div>
 <div class="ctrl">
   <button id="onlyBtn" aria-pressed="false">★ 즐겨찾기만</button>
   <button id="bigBtn" aria-pressed="false">가 글씨 크게</button>
