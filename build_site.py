@@ -10,6 +10,7 @@ build_site.py  ―  아버님 휴대폰용 주가 페이지를 만듭니다.
 """
 
 import html
+import json
 import os
 import re
 import shutil
@@ -191,6 +192,7 @@ def build():
         shutil.copy(os.path.join(HERE, "assets", f), OUT_DIR)
 
     rows, sections, ok = [], [], 0
+    status = []  # 점검용: 종목별로 어느 날까지 받았는지
     for i, (code, name) in enumerate(read_list(), start=1):
         print(f"[{code}] 받는 중...", end=" ", flush=True)
         symbol, df, meta = resolve(code)
@@ -206,6 +208,11 @@ def build():
             continue
 
         cur = currency_of(symbol, meta)
+        rmt = meta.get("regularMarketTime")
+        status.append({"code": code, "symbol": symbol, "last_day": str(df.index[-1].date()),
+                       "last_close": float(df["Close"].iloc[-1]),
+                       "market_price": meta.get("regularMarketPrice"),
+                       "market_time_kst": (datetime.fromtimestamp(int(rmt), KST).isoformat() if rmt else None)})
         last, prev = float(df["Close"].iloc[-1]), float(df["Close"].iloc[-2])
         diff, pct = last - prev, (last / prev - 1) * 100
         if abs(pct) < 0.005:
@@ -303,6 +310,8 @@ def build():
 
     with open(os.path.join(OUT_DIR, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
+    with open(os.path.join(OUT_DIR, "status.json"), "w", encoding="utf-8") as f:
+        json.dump({"updated_kst": now.isoformat(), "items": status}, f, ensure_ascii=False, indent=1)
     # GitHub Pages 가 파일을 그대로 쓰도록
     open(os.path.join(OUT_DIR, ".nojekyll"), "w").close()
     print(f"\n완료: {ok}개 종목, {updated}")
