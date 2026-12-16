@@ -151,6 +151,16 @@ def money(v, cur):
     return f"{v:,.2f} {cur}"
 
 
+def money_round(v, cur):
+    """예상 범위처럼 대략적인 값은 끝자리를 정리해서 보여 줍니다."""
+    if cur == "KRW":
+        step = 100 if v >= 10000 else 10
+        return f"{round(v / step) * step:,.0f}원"
+    if cur == "USD":
+        return f"{v:,.0f}달러" if v >= 100 else f"{v:,.1f}달러"
+    return money(v, cur)
+
+
 def day_label(d):
     return f"{d.month}월 {d.day}일({WEEKDAY[d.weekday()]})"
 
@@ -336,7 +346,7 @@ def forecast_html(fc, cur):
   <p class="fcp">오를 가능성 <b class="{cls}">{p}%</b></p>
   <div class="bar"><div class="barup" style="width:{p}%"></div></div>
   <p class="fcw {cls}">지금과 비슷했던 때는 한 달 뒤 {word}</p>
-  <p class="fcr">예상 가격 범위<br><b>{money(fc['low'], cur)} ~ {money(fc['high'], cur)}</b></p>
+  <p class="fcr">예상 가격 범위<br><b>{money_round(fc['low'], cur)} ~ {money_round(fc['high'], cur)}</b></p>
   <p class="small">{basis}의 {fc['n']}번 가운데 {fc['n_up']}번이 한 달 뒤 올랐어요.
      가격 범위는 그때 한 달 뒤 가격의 가운데 절반이에요.</p>
   {test}
