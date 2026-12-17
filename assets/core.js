@@ -332,7 +332,7 @@
   /* ---------- 크게 오를 가능성 ---------- */
   S.growthEvidence = function (it) {
     var g = it.g || {}, r = g.ranks || {}, ev = [];
-    var top = function (x) { return x == null ? "" : " · 전체 중 상위 " + Math.max(1, Math.round((1 - x) * 100)) + "%"; };
+    var top = function (x) { return x == null ? "" : x >= 0.5 ? " · 전체 중 상위 " + Math.max(1, Math.round((1 - x) * 100)) + "%" : " · 전체 중 하위 " + Math.max(1, Math.round(x * 100)) + "%"; };
     var mark = function (x) { return x == null ? "mid" : x >= 0.6 ? "good" : x <= 0.4 ? "bad" : "mid"; };
     if (g.mom != null) ev.push({ k: "1년 흐름", v: S.pct(g.mom * 100, 1), c: S.cls(g.mom), m: mark(r.mom),
       w: "최근 한 달을 뺀 지난 1년 수익률" + top(r.mom) + ". 꾸준히 오른 종목이 그 뒤로도 더 오른 경우가 많다는 연구가 있어요." });
@@ -380,7 +380,9 @@
   S.wonShort = won;
   function btBox(b, H, title) {
     if (!b) return '<div class="bt"><p class="sub">지난 기록이 부족해서 아직 시험하지 못했어요.</p></div>';
-    var verdict = b.win >= 0.55 ? ["good", "전체 평균보다 나은 때가 많았어요."] : b.win <= 0.45 ? ["bad", "전체 평균보다 못한 때가 많았어요. 가볍게 참고만 하세요."] : ["mid", "전체 평균과 비슷했어요. 큰 기대는 하지 않는 게 좋아요."];
+    var lagged = b.avg_pick < b.avg_univ && (b.money_pick == null || b.money_pick < b.money_univ * 0.9);
+    var verdict = b.win >= 0.55 && b.avg_pick > b.avg_univ ? ["good", "전체 평균보다 나은 때가 많았어요."] :
+      b.win <= 0.45 || lagged ? ["bad", "전체 종목을 고루 산 것보다 못했어요. 가볍게 참고만 하세요."] : ["mid", "전체 평균과 비슷했어요. 큰 기대는 하지 않는 게 좋아요."];
     var h = '<div class="bt"><div class="bt-t">' + title + "</div>" +
       '<div class="bt-v ' + verdict[0] + '">' + verdict[1] + "</div>" +
       '<div class="stats">' +
@@ -457,7 +459,8 @@
         (s.win != null ? " · 전체 평균(" + S.pct(s.avg_univ * 100, 1) + ")보다 잘한 때 " + P(s.win) : "") + "</div></div>";
     }).join("") + "</div>";
     var bt = d && d.bt || {};
-    if (bt.d7 || bt.d30) h += '<p class="sub" style="margin:.9em .2em">기다리는 동안 참고: 같은 방법을 지난 2년에 써 봤다면 7일 추천은 전체 평균보다 잘한 때 ' + P(bt.d7 && bt.d7.win) + ", 30일 추천은 " + P(bt.d30 && bt.d30.win) + "였어요.</p>";
+    var mm = function (b, n) { return b && b.money_pick != null ? n + " 추천대로는 " + won(b.money_pick) + "(전체 종목을 고루 샀다면 " + won(b.money_univ) + ")" : ""; };
+    if (bt.d7 || bt.d30) h += '<p class="sub" style="margin:.9em .2em">기다리는 동안 참고: 지난 2년 기록으로 시험해 보니 100만원이 ' + [mm(bt.d7, "7일"), mm(bt.d30, "30일")].filter(Boolean).join(", ") + "이 됐어요." + ([bt.d7, bt.d30].every(function (b) { return !b || b.money_pick < b.money_univ; }) ? " 짧은 기간 추천은 지금까지 고루 사는 것보다 못했으니 가볍게 보세요." : "") + "</p>";
     var es = sm.entries.slice(0, 40);
     h += '<h3 class="sim-h">추천 기록</h3>';
     h += es.length ? es.map(function (e) {
