@@ -11,7 +11,7 @@
 <script>try { localStorage.setItem("view", "me"); } catch (e) {}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=9">
+<link rel="stylesheet" href="core.css?v=10">
 <style>
   html { font-size: 15px; }
   .appbar .in { gap: .8em; flex-wrap: wrap; }
@@ -130,7 +130,7 @@
   <p class="foot" style="margin-top:1.4em">가격은 야후 파이낸스, 뉴스는 구글 뉴스와 야후 파이낸스에서 모아 평일 저녁과 아침에 저절로 바뀌어요. 예상과 추천은 지난 기록을 세어 본 참고 숫자이고, 앞날을 약속하거나 투자를 권하는 것이 아니에요. 종목 목록, 즐겨찾기, 산 가격은 이 기기에만 저장돼요.</p>
 </div>
 
-<script src="core.js?v=9"></script>
+<script src="core.js?v=10"></script>
 <script>
 (function () {
   "use strict";
@@ -307,10 +307,13 @@
   }
   function sim() {
     var el = document.getElementById("vSim");
-    el.innerHTML = '<h2 class="vt">모의 투자</h2><p class="sub">불러오는 중이에요…</p>';
-    S.loadSim().then(function () { el.innerHTML = '<h2 class="vt">모의 투자</h2>' + S.simHTML(); })
-      .catch(function () { el.innerHTML = '<h2 class="vt">모의 투자</h2><p class="empty-note">기록을 불러오지 못했어요.</p>'; });
+    S.simMount(el, '<h2 class="vt">모의 투자</h2>', null);
   }
+  // 추천 이유 안의 ‘자세히 보기’는 종목 화면으로
+  document.getElementById("vSim").addEventListener("click", function (e) {
+    var a = e.target.closest("a.sp-go[data-c]");
+    if (a && S.byCode[a.getAttribute("data-c")]) { e.preventDefault(); show("stocks"); select(a.getAttribute("data-c")); }
+  });
   document.getElementById("nav").onclick = function (e) {
     var b = e.target.closest("button"); if (!b) return; show(b.getAttribute("data-v"));
   };

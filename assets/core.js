@@ -447,10 +447,49 @@
       .then(function (d) { S.sim = d; return d; });
   };
   function mdK(iso) { var p = String(iso).split("-"); return +p[1] + "월 " + +p[2] + "일"; }
-  S.simHTML = function () {
+  S.mdK = mdK;
+  function todayK() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+  function where(v, lo, hi) { return v == null || lo == null || hi == null ? "" : v < lo ? "아래" : v > hi ? "위" : "안"; }
+
+  // 추천 종목 하나를 고른 이유 (그날 적어 둔 근거)
+  function pickWhy(e, p) {
+    var it = { cur: p.cur, last: p.price }, days = e.days || (e.h === "d7" ? 7 : 30), L = [];
+    var to = e.done ? p.exit : p.now;
+    if (p.n) L.push(["good", "비슷한 흐름 " + comma(p.n, 0) + "번 중 " + Math.round(p.p_up * p.n) + "번(" + P(p.p_up) + ") " + days + "일 뒤 올랐어요.",
+      "지난 5년 가격에서 추천한 날과 오르내림이 비슷했던 때를 모아 센 숫자예요."]);
+    else L.push(["good", "비슷한 흐름일 때 " + days + "일 뒤 오른 비율 " + P(p.p_up) + "로 높은 편이었어요.", "이 날은 자세한 근거를 적기 전이라 오른 비율만 남아 있어요. 다음 기록부터는 근거를 함께 적어요."]);
+    if (p.mid != null) {
+      var w = where(to, p.lo50, p.hi50);
+      L.push(["mid", "그때 예상은 보통 " + S.price(it, p.mid) + "(" + S.pct((p.mid / p.price - 1) * 100, 1) + ")이고, 두 번 중 한 번은 " + S.price(it, p.lo50) + " ~ " + S.price(it, p.hi50) + " 사이로 봤어요.",
+        w ? (e.done ? "채점 때" : "지금") + " 가격 " + S.price(it, to) + "은 이 범위 " + w + "에 있어요." : ""]);
+    }
+    if (p.hit != null) {
+      var better = p.always == null || p.hit > p.always + 0.02;
+      L.push([better ? "good" : "bad", "이 방법이 이 종목의 지난 2년 오르내림을 맞힌 비율 " + P(p.hit) + (p.always != null ? " (늘 ‘오른다’고만 했다면 " + P(p.always) + ")" : "") + ".",
+        better ? "그냥 ‘오른다’고 하는 것보다는 잘 맞혔어요." : "그냥 ‘오른다’고 하는 것보다 낫지 않았어요. 가볍게 보세요."]);
+    }
+    if (p.score != null) L.push([p.score >= 60 ? "good" : p.score <= 40 ? "bad" : "mid", "그날 크게 오를 가능성 점수 " + p.score + "점(" + (p.grade || "") + ").", "1년 흐름, 장기 추세, 실적, 전문가 목표가를 전체 종목과 비교한 점수예요."]);
+    if (p.p_big != null) L.push([p.p_big > (p.base_big || 0) + 0.02 ? "good" : "mid", "한 달에 10% 넘게 오른 적: 비슷한 흐름 때 " + P(p.p_big) + ", 평소 " + P(p.base_big) + ".", ""]);
+    var ic = { good: "▲", bad: "▼", mid: "•" };
+    return '<ul class="ev">' + L.map(function (x) {
+      return '<li class="' + x[0] + '"><span class="ev-i">' + ic[x[0]] + '</span><div><div class="ev-k">' + S.esc(x[1]) + "</div>" + (x[2] ? '<div class="ev-w">' + S.esc(x[2]) + "</div>" : "") + "</div></li>";
+    }).join("") + '</ul><a class="sp-go" href="#/s/' + encodeURIComponent(p.code) + '" data-c="' + S.esc(p.code) + '">이 종목 자세히 보기 ›</a>';
+  }
+
+  S.simRecHTML = function () {
     var sm = S.sim, d = S.data;
-    if (!sm) return '<p class="empty-note">모의 투자 기록을 불러오지 못했어요.</p>';
+    if (!sm && S.simLoading) return '<p class="loading">추천 기록을 불러오는 중이에요…</p>';
+    if (!sm) return '<p class="empty-note">추천 기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요. 아래 ‘내가 직접’은 그대로 쓸 수 있어요.</p>';
     var h = '<div class="warn">실제 돈은 오가지 않아요. 날마다 7일·30일 추천 5종목을 그날 가격으로 적어 두고, 기간이 지나면 실제 가격과 비교해요. 추천마다 100만원을 5종목에 똑같이 나눠 넣었다고 쳐요.</div>';
+    var bt = d && d.bt || {};
+    var mm = function (b, n) { return b && b.money_pick != null ? n + " 추천대로는 " + won(b.money_pick) + "(전체 종목을 고루 샀다면 " + won(b.money_univ) + ")" : ""; };
+    h += '<div class="card why"><h3>이 종목들을 고른 이유</h3><ul class="why-l">' +
+      "<li>지난 5년 가격에서 지금과 오르내림이 비슷했던 날들을 찾아, 그 뒤 7일·30일 동안 오른 비율이 가장 높았던 5종목을 골라요.</li>" +
+      "<li>3배 ETF처럼 위험이 아주 큰 종목은 뺐어요.</li>" +
+      "<li>정해진 규칙으로 계산해요. Claude가 날마다 마음대로 고르는 게 아니에요.</li>" +
+      ((bt.d7 || bt.d30) ? "<li>지난 2년 기록으로 시험해 보니 100만원이 " + [mm(bt.d7, "7일"), mm(bt.d30, "30일")].filter(Boolean).join(", ") + "이 됐어요." +
+        ([bt.d7, bt.d30].every(function (b) { return !b || b.money_pick < b.money_univ; }) ? " 짧은 기간 추천은 지금까지 고루 사는 것보다 못했으니 가볍게 보세요." : "") + "</li>" : "") +
+      "</ul><p class=\"sub\">아래 기록에서 종목 이름을 누르면 그 종목을 고른 이유와 숫자가 나와요.</p></div>";
     h += '<div class="sim-sum">' + [["d7", "7일 추천"], ["d30", "30일 추천"]].map(function (x) {
       var s = (sm.sum || {})[x[0]] || { done: 0, open: 0 };
       var open = sm.entries.filter(function (e) { return e.h === x[0] && !e.done; });
@@ -459,24 +498,119 @@
       return '<div class="card sim-k"><div class="l">' + x[1] + " · 채점 " + s.done + '번</div><div class="v ' + S.cls(s.avg) + '">' + S.pct(s.avg * 100, 1) + '</div><div class="s">100만원 → 평균 ' + won(s.money) + " · 오른 때 " + P(s.up) +
         (s.win != null ? " · 전체 평균(" + S.pct(s.avg_univ * 100, 1) + ")보다 잘한 때 " + P(s.win) : "") + "</div></div>";
     }).join("") + "</div>";
-    var bt = d && d.bt || {};
-    var mm = function (b, n) { return b && b.money_pick != null ? n + " 추천대로는 " + won(b.money_pick) + "(전체 종목을 고루 샀다면 " + won(b.money_univ) + ")" : ""; };
-    if (bt.d7 || bt.d30) h += '<p class="sub" style="margin:.9em .2em">기다리는 동안 참고: 지난 2년 기록으로 시험해 보니 100만원이 ' + [mm(bt.d7, "7일"), mm(bt.d30, "30일")].filter(Boolean).join(", ") + "이 됐어요." + ([bt.d7, bt.d30].every(function (b) { return !b || b.money_pick < b.money_univ; }) ? " 짧은 기간 추천은 지금까지 고루 사는 것보다 못했으니 가볍게 보세요." : "") + "</p>";
     var es = sm.entries.slice(0, 40);
     h += '<h3 class="sim-h">추천 기록</h3>';
     h += es.length ? es.map(function (e) {
-      var dt = mdK(e.date);
       var st = e.done ? '<span class="tag done">채점 끝</span>' : '<span class="tag wait">' + S.esc(mdK(e.due)) + " 채점</span>";
       var r = e.done ? e.ret : e.ret_now;
-      var head = '<div class="se-h"><div><b>' + dt + " · " + (e.h === "d7" ? "7일" : "30일") + " 추천</b> " + st + '</div><div class="num ' + S.cls(r) + '"><b>' + S.pct(r == null ? null : r * 100, 1) + '</b><small class="mute"> · 100만원 → ' + won(r == null ? null : 1e6 * (1 + r)) + "</small></div></div>";
+      var head = '<div class="se-h"><div><b>' + mdK(e.date) + " · " + (e.h === "d7" ? "7일" : "30일") + " 추천</b> " + st + '</div><div class="num ' + S.cls(r) + '"><b>' + S.pct(r == null ? null : r * 100, 1) + '</b><small class="mute"> · 100만원 → ' + won(r == null ? null : 1e6 * (1 + r)) + "</small></div></div>";
       var rows = e.picks.map(function (p) {
         var it = { cur: p.cur, last: p.price }, rr = e.done ? p.ret : p.ret_now, to = e.done ? p.exit : p.now;
-        return '<tr><td>' + S.esc(p.name) + '</td><td class="num">' + S.esc(S.price(it, p.price)) + '</td><td class="num">' + S.esc(to == null ? "-" : S.price(it, to)) + '</td><td class="num ' + S.cls(rr) + '">' + S.pct(rr == null ? null : rr * 100, 1) + "</td></tr>";
+        return '<details class="sp"><summary><span class="sp-nm">' + S.esc(p.name) + '</span><span class="num">' + S.esc(S.price(it, p.price)) + '</span><span class="num">' + S.esc(to == null ? "-" : S.price(it, to)) + '</span><span class="num ' + S.cls(rr) + '">' + S.pct(rr == null ? null : rr * 100, 1) + "</span></summary>" +
+          '<div class="sp-b">' + pickWhy(e, p) + "</div></details>";
       }).join("");
-      return '<div class="card se">' + head + '<table class="se-t"><thead><tr><th>종목</th><th>추천 때</th><th>' + (e.done ? "채점 때" : "지금") + "</th><th>수익률</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+      return '<div class="card se">' + head + '<div class="sp-hd"><span>종목 (누르면 이유)</span><span>추천 때</span><span>' + (e.done ? "채점 때" : "지금") + "</span><span>수익률</span></div>" + rows +
         (e.done && e.ret_univ != null ? '<div class="se-f">같은 기간 전체 종목 평균 <span class="' + S.cls(e.ret_univ) + '">' + S.pct(e.ret_univ * 100, 1) + "</span> · " + (e.ret > e.ret_univ ? "평균보다 잘했어요" : "평균보다 못했어요") + "</div>" : "") + "</div>";
     }).join("") : '<p class="empty-note">아직 기록이 없어요. 다음 업데이트부터 쌓여요.</p>';
     return h;
+  };
+  S.simHTML = S.simRecHTML;
+
+  /* 내가 직접 하는 모의 투자 (이 기기에만 저장) */
+  S.trades = function () { var t = S.get("myTrades", []); return Array.isArray(t) ? t : []; };
+  function tradeVal(t) {
+    var it = S.byCode[t.code], fxNow = t.cur === "USD" ? (it && it.fx) || t.fx : 1;
+    var px = t.sold ? t.sold.price : it && !it.error ? it.last : null, fx = t.sold ? t.sold.fx : fxNow;
+    if (px == null || !t.price) return null;
+    return t.amt * (px / t.price) * ((fx || 1) / (t.fx || 1));
+  }
+  function recOn(day) {
+    var sm = S.sim; if (!sm) return null;
+    var e = sm.entries.filter(function (x) { return x.h === "d30" && x.date === day; })[0];
+    if (!e) return null;
+    var r = e.done ? e.ret : e.ret_now;
+    return r == null ? null : r;
+  }
+  S.simMineHTML = function (buyCode) {
+    var ts = S.trades(), h = '<div class="warn">실제 돈은 오가지 않아요. 종목과 금액을 골라 오늘 가격으로 사 본 것처럼 적어 두면, 날마다 지금 가격으로 얼마가 됐는지 보여 드려요. 이 기기에만 저장돼요.</div>';
+    var inv = 0, val = 0, n = 0;
+    ts.forEach(function (t) { var v = tradeVal(t); if (v != null) { inv += t.amt; val += v; n++; } });
+    if (n) {
+      var r = val / inv - 1;
+      h += '<div class="card my-sum"><div class="l">내 모의 투자 ' + ts.length + "건</div>" +
+        '<div class="my-v num ' + S.cls(r) + '">' + S.won(val) + ' <small>' + S.pct(r * 100, 1) + "</small></div>" +
+        '<div class="s">넣은 돈 ' + S.won(inv) + " · " + (val >= inv ? "번 돈 " : "잃은 돈 ") + S.won(Math.abs(val - inv)) + "</div></div>";
+    }
+    var my = S.myList(), others = S.items.filter(function (it) { return !it.error && my.indexOf(it.code) < 0; }).sort(function (a, b) { return a.name.localeCompare(b.name, "ko"); });
+    var opt = function (it) { return '<option value="' + S.esc(it.code) + '"' + (it.code === buyCode ? " selected" : "") + ">" + S.esc(it.name) + "</option>"; };
+    var open = !!buyCode || !ts.length;
+    h += '<details class="card buy"' + (open ? " open" : "") + '><summary class="btn pri block">＋ 모의로 사 보기</summary><div class="buy-b">' +
+      '<label class="fl">어떤 종목을 살까요?<select id="tCode"><optgroup label="내 종목">' + my.map(function (c) { return S.byCode[c] && !S.byCode[c].error ? opt(S.byCode[c]) : ""; }).join("") + '</optgroup><optgroup label="다른 종목">' + others.map(opt).join("") + "</optgroup></select></label>" +
+      '<div class="fl-p" id="tNow"></div>' +
+      '<label class="fl">얼마를 넣을까요? (만원)<input id="tAmt" type="number" inputmode="numeric" min="1" step="1" value="100"></label>' +
+      '<div class="chips2" id="tChips"><button type="button" data-v="10">10만원</button><button type="button" data-v="50">50만원</button><button type="button" data-v="100">100만원</button><button type="button" data-v="500">500만원</button></div>' +
+      '<button class="btn pri block" id="tBuy" type="button">오늘 가격으로 사 보기</button>' +
+      '<p class="note">가격은 화면에 보이는 가장 최근 가격으로 적어요. 미국 주식은 그날 환율로 원화로 바꿔 계산해요.</p></div></details>';
+    h += '<h3 class="sim-h">내 기록</h3>';
+    h += ts.length ? ts.slice().reverse().map(function (t) {
+      var it = S.byCode[t.code], v = tradeVal(t), r = v == null ? null : v / t.amt - 1, info = { cur: t.cur, last: t.price };
+      var nowPx = t.sold ? t.sold.price : it && !it.error ? it.last : null, rc = recOn(t.date);
+      return '<div class="card tr"><div class="se-h"><div><b>' + S.esc(t.name) + "</b> " + (t.sold ? '<span class="tag done">' + S.esc(mdK(t.sold.date)) + " 팔았음</span>" : '<span class="tag wait">갖고 있음</span>') +
+        '</div><div class="num ' + S.cls(r) + '"><b>' + S.pct(r == null ? null : r * 100, 1) + "</b></div></div>" +
+        '<div class="tr-g"><span>산 날</span><b>' + S.esc(mdK(t.date)) + "</b><span>산 가격</span><b class=\"num\">" + S.esc(S.price(info, t.price)) + "</b>" +
+        "<span>" + (t.sold ? "판 가격" : "지금 가격") + '</span><b class="num">' + S.esc(nowPx == null ? "-" : S.price(info, nowPx)) + "</b>" +
+        '<span>넣은 돈 → 지금</span><b class="num">' + S.won(t.amt) + " → <span class=\"" + S.cls(r) + '">' + S.won(v) + "</span></b></div>" +
+        (rc != null ? '<div class="se-f">같은 날 Claude 30일 추천은 ' + (t.sold ? "" : "지금 ") + '<span class="' + S.cls(rc) + '">' + S.pct(rc * 100, 1) + "</span></div>" : "") +
+        '<div class="tr-a">' + (t.sold ? "" : '<button class="btn" data-sell="' + t.id + '">지금 가격으로 팔아 보기</button>') + '<button class="btn danger" data-del="' + t.id + '">기록 지우기</button></div></div>';
+    }).join("") : '<p class="empty-note">아직 기록이 없어요. 위에서 종목과 금액을 골라 사 보세요.</p>';
+    return h;
+  };
+
+  // 화면에 붙이기: 아래쪽 단추로 ‘Claude 추천’과 ‘내가 직접’을 바꿔 봐요
+  S.simMount = function (el, head, buyCode) {
+    var mode = buyCode ? "mine" : S.get("simMode", "rec");
+    var draw = function () {
+      el.innerHTML = (head || "") + '<div class="sim-wrap">' + (mode === "rec" ? S.simRecHTML() : S.simMineHTML(buyCode)) + "</div>" +
+        '<div class="sim-bar" role="tablist"><button role="tab" data-m="rec"' + (mode === "rec" ? ' class="on" aria-selected="true"' : "") + '>🤖 Claude 추천</button>' +
+        '<button role="tab" data-m="mine"' + (mode === "mine" ? ' class="on" aria-selected="true"' : "") + ">🙋 내가 직접</button></div>";
+      if (mode === "mine") showNow();
+    };
+    var showNow = function () {
+      var s = el.querySelector("#tCode"), out = el.querySelector("#tNow"); if (!s || !out) return;
+      var it = S.byCode[s.value];
+      out.innerHTML = it ? "지금 가격 <b>" + S.esc(S.price(it)) + "</b>" + (S.inWon(it) ? " (약 " + S.esc(S.inWon(it)) + ")" : "") + ' · <span class="mute">' + S.esc(it.when || "") + " 기준</span>" : "";
+    };
+    el.onchange = function (e) { if (e.target.id === "tCode") showNow(); };
+    el.onclick = function (e) {
+      var b = e.target.closest(".sim-bar button");
+      if (b) { mode = b.getAttribute("data-m"); buyCode = null; S.set("simMode", mode); draw(); window.scrollTo(0, 0); return; }
+      var c = e.target.closest("#tChips button");
+      if (c) { el.querySelector("#tAmt").value = c.getAttribute("data-v"); return; }
+      if (e.target.closest("#tBuy")) {
+        var it = S.byCode[el.querySelector("#tCode").value], man = parseFloat(el.querySelector("#tAmt").value);
+        if (!it || it.last == null) { S.toast("종목을 골라 주세요"); return; }
+        if (!(man > 0)) { S.toast("금액을 넣어 주세요"); return; }
+        var ts = S.trades();
+        ts.push({ id: Date.now().toString(36), code: it.code, name: it.name, cur: it.cur, price: it.last, fx: it.cur === "USD" ? it.fx || null : 1, date: todayK(), amt: Math.round(man * 1e4) });
+        S.set("myTrades", ts); buyCode = null; draw(); S.toast(it.name + " " + S.won(man * 1e4) + "어치 사 봤어요"); return;
+      }
+      var sb = e.target.closest("[data-sell]");
+      if (sb) {
+        var ts2 = S.trades(), t = ts2.filter(function (x) { return x.id === sb.getAttribute("data-sell"); })[0], it2 = t && S.byCode[t.code];
+        if (!t || !it2 || it2.last == null) { S.toast("지금 가격을 못 받아서 팔 수 없어요"); return; }
+        if (!confirm(t.name + "을(를) 지금 가격 " + S.price(it2) + "으로 팔아 볼까요?")) return;
+        t.sold = { price: it2.last, fx: t.cur === "USD" ? it2.fx || t.fx : 1, date: todayK() };
+        S.set("myTrades", ts2); draw(); S.toast("팔아 봤어요"); return;
+      }
+      var db = e.target.closest("[data-del]");
+      if (db) {
+        if (!confirm("이 모의 투자 기록을 지울까요?")) return;
+        S.set("myTrades", S.trades().filter(function (x) { return x.id !== db.getAttribute("data-del"); })); draw(); S.toast("지웠어요");
+      }
+    };
+    S.simLoading = true;
+    draw();
+    S.loadSim().then(function () { S.simLoading = false; draw(); }).catch(function () { S.simLoading = false; S.sim = null; draw(); });
   };
 
   /* ---------- 소리로 읽기 ---------- */

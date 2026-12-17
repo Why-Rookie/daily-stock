@@ -34,6 +34,7 @@ VOL_DAYS = 60          # 요즘 흔들림을 잴 기간
 HORIZONS = {"d7": 5, "d30": 20}   # 7일 ≈ 거래일 5일, 30일 ≈ 거래일 20일
 BIG_UP = 0.10        # "크게 오름" 기준: 한 달에 10%
 UPSIDE_MAX = 2.0      # 목표가가 +200% 넘게 높으면 점수에서 뺌
+EV_KEYS = ("n", "mid", "lo50", "hi50", "hit", "always")  # 모의 투자에 함께 적는 근거
 PICK_N = 5             # 기간별로 고를 종목 수
 SEED_MONEY = 1_000_000 # 모의 투자 원금(원)
 
@@ -389,6 +390,25 @@ def update_sim(path, items, picks, today):
         log = {"started": today.isoformat(), "entries": []}
     by = {it["code"]: it for it in items if not it.get("error")}
     ids = {e["id"] for e in log["entries"]}
+
+    def evidence(it, p):
+        """추천한 그날의 근거를 함께 적어 둡니다(나중에 화면에서 보여 줌)."""
+        ev = {k: p[k] for k in EV_KEYS if p.get(k) is not None}
+        g = it.get("g") or {}
+        if g.get("score") is not None:
+            ev["score"] = g["score"]; ev["grade"] = g.get("grade")
+        if g.get("p_big") is not None:
+            ev["p_big"] = g["p_big"]; ev["base_big"] = g.get("base_big")
+        return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in ev.items()}
+
+    # 오늘 이미 적은 추천에 근거가 빠져 있으면 채움(근거 기록을 시작하기 전 기록)
+    for e in log["entries"]:
+        if e.get("date") == today.isoformat():
+            src = {p["code"]: p for p in picks.get(e["h"]) or []}
+            for p in e["picks"]:
+                q = src.get(p["code"])
+                if "n" not in p and q and p["code"] in by and abs(q["p_up"] - p.get("p_up", -1)) < 0.002:
+                    p.update(evidence(by[p["code"]], q))
     for key, days in (("d7", 7), ("d30", 30)):
         eid = f"{today.isoformat()}-{key}"
         if eid in ids or not picks.get(key):
@@ -398,7 +418,8 @@ def update_sim(path, items, picks, today):
             it = by.get(p["code"])
             if it and it.get("last"):
                 ps.append({"code": it["code"], "name": it["name"], "cur": it["cur"], "price": it["last"],
-                           "day": int(it["dates"][-1]) if it.get("dates") else None, "p_up": round(p["p_up"], 3)})
+                           "day": int(it["dates"][-1]) if it.get("dates") else None, "p_up": round(p["p_up"], 3),
+                           **evidence(it, p)})
         if not ps:
             continue
         univ = {c: it["last"] for c, it in by.items() if it.get("last") and _eligible(it)}

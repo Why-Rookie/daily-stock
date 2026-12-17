@@ -17,7 +17,7 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=9">
+<link rel="stylesheet" href="core.css?v=10">
 <style>
   html { font-size: 19px; }
   html.bigger { font-size: 23px; }
@@ -45,7 +45,7 @@
   .row .fav { color: var(--gold); margin-right: .15em; }
   .row.err .pr { color: var(--mute); font-size: .9em; }
   .acts { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; }
-  .acts .btn { padding: .85em .6em; font-size: 1em; }
+  .acts .btn { padding: .85em .6em; font-size: 1em; margin: 0; }
 
   .movers { display: flex; flex-direction: column; gap: .4em; }
   .mv { display: flex; justify-content: space-between; align-items: center; text-decoration: none; padding: .55em .8em; background: var(--gold-l); border-radius: 12px; font-weight: 700; }
@@ -95,7 +95,7 @@
 <header class="appbar"><div class="in" id="bar"></div></header>
 <main class="wrap" id="app"><p class="loading">가격을 불러오는 중이에요…</p></main>
 
-<script src="core.js?v=9"></script>
+<script src="core.js?v=10"></script>
 <script>
 (function () {
   "use strict";
@@ -192,6 +192,7 @@
         '<label>몇 주<input id="bq" inputmode="decimal" value="' + (b.q || "") + '" placeholder="예: 10"></label></div>' +
         '<div class="acts" style="margin-top:0"><button class="btn pri" id="bSave">저장</button><button class="btn" id="bDel">지우기</button></div>' +
         '<div class="stats" id="mine" style="margin-top:.5em"></div></div></div>';
+      h += '<a class="btn block soft" href="#/sim/buy/' + encodeURIComponent(code) + '" style="margin-top:.85em">🧪 이 종목 모의로 사 보기</a>';
       h += '<div class="card"><div class="card-h"><h2>관련 뉴스</h2><span class="sub" style="font-size:.85em">누르면 기사가 열려요</span></div><div class="card-b">' + S.newsHTML(it.news) +
         ((it.news_en || []).length ? '<details class="more"><summary>해외 뉴스(영어) ' + it.news_en.length + "개 보기 ›</summary>" + S.newsHTML(it.news_en) + "</details>" : "") + "</div></div>";
     }
@@ -328,17 +329,16 @@
   }
 
   /* ---------- 모의 투자 ---------- */
-  function simPage() {
+  function simPage(buyCode) {
     barBack("모의 투자");
-    app.innerHTML = '<p class="loading">기록을 불러오는 중이에요…</p>';
-    S.loadSim().then(function () { app.innerHTML = S.simHTML(); }).catch(function () { app.innerHTML = '<div class="card card-b"><p class="empty-note">모의 투자 기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p></div>'; });
+    S.simMount(app, "", buyCode && S.byCode[buyCode] ? buyCode : null);
     window.scrollTo(0, 0);
   }
 
   /* ---------- 길 찾기 ---------- */
   function route() {
     S.stopSpeak();
-    app.onclick = null;
+    app.onclick = null; app.onchange = null;
     var h = location.hash || "#/";
     var m = h.match(/^#\/s\/(.+)$/);
     if (m) detail(decodeURIComponent(m[1]));
@@ -346,6 +346,7 @@
     else if (h === "#/edit") editPage();
     else if (h === "#/picks") picksPage();
     else if (h === "#/sim") simPage();
+    else if (/^#\/sim\/buy\//.test(h)) simPage(decodeURIComponent(h.slice(10)));
     else home();
   }
   window.addEventListener("hashchange", function () { sessionStorage.setItem("inApp", "1"); route(); });
