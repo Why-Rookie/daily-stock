@@ -240,7 +240,7 @@
     ];
     return '<div class="stats">' + rows.map(function (r) {
       var v = r[2] ? '<span class="' + S.cls(r[1]) + '">' + S.pct(r[1]) + "</span>" : S.esc(S.price(it, r[1]));
-      return '<div class="stat"><span class="k">' + r[0] + (r[2] ? " 동안" : "") + '</span><span class="v num">' + v + "</span></div>";
+      return '<div class="stat"><span class="k">' + r[0] + (r[2] ? " 수익률" : "") + '</span><span class="v num">' + v + "</span></div>";
     }).join("") + "</div>";
   };
   // 1년 중 지금 위치(0~100)

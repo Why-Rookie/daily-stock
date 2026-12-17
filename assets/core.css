@@ -82,7 +82,7 @@ a { color: inherit; }
 .stat { padding: .65em 0; border-bottom: 1px solid var(--line2); display: flex; justify-content: space-between; gap: .5em; }
 .stats .stat:nth-child(odd) { padding-right: .9em; }
 .stats .stat:nth-child(even) { padding-left: .9em; border-left: 1px solid var(--line2); }
-.stat .k { color: var(--sub); }
+.stat .k { color: var(--sub); white-space: nowrap; }
 .stat .v { font-weight: 700; text-align: right; }
 
 /* 한 달 뒤 예상 */

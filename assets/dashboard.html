@@ -11,7 +11,7 @@
 <script>try { localStorage.setItem("view", "me"); } catch (e) {}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=3">
+<link rel="stylesheet" href="core.css?v=4">
 <style>
   html { font-size: 15px; }
   .appbar .in { gap: .8em; flex-wrap: wrap; }
@@ -71,7 +71,8 @@
   .sec { padding: .4em 1.2em 1.1em; }
   .sec h3 { font-size: 1em; margin: 1em 0 .55em; display: flex; justify-content: space-between; align-items: center; gap: .5em; }
   .sec h3 small { color: var(--mute); font-weight: 600; font-size: .85em; }
-  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2em; }
+  .two { display: grid; grid-template-columns: 1fr; gap: 0 1.2em; }
+  @media (min-width: 1500px) { .two { grid-template-columns: 1fr 1fr; } }
   .buy-f { display: flex; gap: .5em; align-items: end; flex-wrap: wrap; }
   .buy-f label { font-size: .82em; color: var(--sub); font-weight: 600; flex: 1; min-width: 7em; }
   .buy-f input { width: 100%; font: inherit; padding: .5em .7em; border: 1px solid var(--line); border-radius: 9px; margin-top: .2em; }
@@ -120,7 +121,7 @@
   <p class="foot" style="margin-top:1.4em">가격은 야후 파이낸스, 뉴스는 구글 뉴스와 야후 파이낸스에서 모아 평일 저녁과 아침에 저절로 바뀌어요. ‘한 달 뒤’ 숫자는 지난 5년 흐름을 세어 본 참고 숫자이고 앞날을 약속하지 않아요. 종목 목록, 즐겨찾기, 산 가격은 이 기기에만 저장돼요.</p>
 </div>
 
-<script src="core.js?v=3"></script>
+<script src="core.js?v=4"></script>
 <script>
 (function () {
   "use strict";
