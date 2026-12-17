@@ -392,6 +392,7 @@ def build():
     print(f"달러 환율: {fx}")
 
     rows, sections, movers, ok = [], [], [], 0
+    dash = []  # 대시보드(dashboard.html)가 읽을 자료
     status = []  # 점검용: 종목별로 어느 날까지 받았는지
     stamp = int(time.time())
     for i, (code, name, fav) in enumerate(stocks, start=1):
@@ -411,6 +412,7 @@ def build():
             sections.append(f'<section id="s{i}" data-key="{key}"{dfav} data-say="{name_h}. 오늘은 가격을 받아 오지 못했어요.">'
                             f'<div class="head"><h2>{name_h}</h2>{star}</div>'
                             f'<p class="small">오늘은 이 종목 가격을 받아 오지 못했어요.</p></section>')
+            dash.append({"code": code, "name": name, "fav": fav, "error": True})
             continue
 
         cur = currency_of(symbol, meta)
@@ -460,6 +462,19 @@ def build():
                        "market_time_kst": rmt.isoformat() if rmt else None, "usd_krw": rate,
                        "forecast": ({k: (round(v, 4) if isinstance(v, float) else v)
                                      for k, v in fc.items()} if fc else None)})
+
+        tail = c.tail(260)
+        r = (lambda v: round(float(v), 2 if cur == "USD" else 0)) if cur in ("USD", "KRW") else (lambda v: round(float(v), 4))
+        ma20, ma60 = c.rolling(20).mean().iloc[-1], c.rolling(60).mean().iloc[-1]
+        dash.append({
+            "code": code, "name": name, "fav": fav, "symbol": symbol, "cur": cur, "fx": rate,
+            "last": last, "prev": prev, "pct": round(pct, 3), "day": str(df.index[-1].date()), "when": when,
+            "w": change_since(c, 5), "m": change_since(c, 21), "m3": change_since(c, 63),
+            "y": change_since(c, 252), "hi": float(year.max()), "lo": float(year.min()),
+            "ma20": None if pd.isna(ma20) else float(ma20), "ma60": None if pd.isna(ma60) else float(ma60),
+            "big": big, "dates": [str(d.date()) for d in tail.index], "closes": [r(v) for v in tail],
+            "fc": ({k: (round(v, 4) if isinstance(v, float) else v) for k, v in fc.items()} if fc else None),
+        })
 
         mover_row = '<span class="mv">많이 움직임</span>' if big else ""
         rows.append(
@@ -515,6 +530,10 @@ def build():
     with open(os.path.join(OUT_DIR, "status.json"), "w", encoding="utf-8") as f:
         json.dump({"updated_kst": now.isoformat(), "usd_krw": fx, "items": status},
                   f, ensure_ascii=False, indent=1)
+    with open(os.path.join(OUT_DIR, "data.json"), "w", encoding="utf-8") as f:
+        json.dump({"updated": updated, "updated_kst": now.isoformat(), "usd_krw": fx,
+                   "horizon": HORIZON, "mover_pct": MOVER_PCT, "items": dash},
+                  f, ensure_ascii=False, separators=(",", ":"))
     # GitHub Pages 가 파일을 그대로 쓰도록
     open(os.path.join(OUT_DIR, ".nojekyll"), "w").close()
     print(f"\n완료: {ok}개 종목, {updated}")
@@ -532,6 +551,13 @@ PAGE = """<!DOCTYPE html>
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+try {{
+  var q = location.search;
+  if (/[?&]view=dad/.test(q)) localStorage.setItem("view", "dad");
+  else if (localStorage.getItem("view") === "me") location.replace("dashboard.html");
+}} catch (e) {{}}
+</script>
 <style>
   * {{ box-sizing: border-box; }}
   html {{ font-size: 22px; }}
@@ -599,6 +625,7 @@ PAGE = """<!DOCTYPE html>
   .foot {{ font-size: 0.8rem; color: #3d5c40; }}
   .won {{ font-size: 1.1rem; margin: 0.1rem 0 0; }}
   .nw {{ white-space: nowrap; }}
+  .swap {{ display: block; text-align: center; margin: 1.2rem 0 0.4rem; color: #2e7d32; font-size: 0.95rem; }}
   .listen {{ display: block; width: 100%; margin: 0 0 0.7rem; padding: 0.65rem; font-size: 1rem; font-weight: 700;
              border: 0; border-radius: 0.8rem; background: #388e3c; color: #fff; }}
   .say {{ font-size: 0.95rem; font-weight: 700; padding: 0.45rem 0.8rem; margin: 0.3rem 0;
@@ -640,6 +667,7 @@ PAGE = """<!DOCTYPE html>
 <p class="hint">종목 이름을 누르면 자세히 볼 수 있어요. ☆ 를 누르면 즐겨찾기가 되어 맨 위로 올라와요. "소리로 듣기"는 즐겨찾기한 종목을 읽어 드려요(없으면 전부).</p>
 <div id="secs">{sections}</div>
 <button class="btn" onclick="location.reload()">다시 불러오기</button>
+<a class="swap" href="dashboard.html?view=me">📊 자세한 화면(대시보드)으로 바꾸기</a>
 <p class="foot">평일 아침·저녁에 자동으로 새로 받아요. "한 달 뒤 예상"은 지난 가격 기록으로 계산한 참고 숫자일 뿐, 실제 주가는 뉴스나 경제 사정에 따라 얼마든지 다르게 움직여요. 사고팔 때는 이 숫자만 보고 정하지 마세요. 자료: 야후 파이낸스</p>
 <script>
 (function () {{

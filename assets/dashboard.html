@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주가 대시보드</title>
+<meta name="theme-color" content="#388e3c">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>try { localStorage.setItem("view", "me"); } catch (e) {}</script>
+<style>
+  :root { --g: #388e3c; --gd: #2e7d32; --gl: #e8f5e9; --line: #dcefdd; --up: #d00000; --down: #0040d0; --mut: #5f6f60; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+         background: #f4fbf4; color: #1b2a1c; font-size: 15px; }
+  header { background: var(--g); color: #fff; padding: 0.8rem 1.2rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
+  header h1 { margin: 0; font-size: 1.3rem; }
+  header .meta { opacity: 0.92; font-size: 0.9rem; }
+  header .sp { flex: 1; }
+  header a, header button { background: #fff; color: var(--gd); border: 0; border-radius: 0.5rem; padding: 0.45rem 0.8rem;
+         font: inherit; font-weight: 700; font-size: 0.9rem; cursor: pointer; text-decoration: none; }
+  header button[aria-pressed="true"] { background: #c8e6c9; }
+  main { max-width: 1400px; margin: 0 auto; padding: 1rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; margin-bottom: 1rem; }
+  .kpi { background: #fff; border: 1px solid var(--line); border-left: 5px solid var(--g); border-radius: 0.6rem; padding: 0.7rem 0.9rem; }
+  .kpi .l { color: var(--mut); font-size: 0.82rem; }
+  .kpi .v { font-size: 1.35rem; font-weight: 800; margin-top: 0.15rem; }
+  .kpi .s { font-size: 0.82rem; color: var(--mut); margin-top: 0.1rem; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 0.7rem; padding: 0.9rem; }
+  .card h2 { margin: 0 0 0.6rem; font-size: 1.05rem; color: var(--gd); }
+  .tw { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  th, td { padding: 0.5rem 0.55rem; text-align: right; border-bottom: 1px solid var(--line); }
+  th { font-size: 0.8rem; color: var(--mut); font-weight: 700; cursor: pointer; user-select: none; position: sticky; top: 0; background: #fff; }
+  th.s::after { content: " ▾"; } th.s.asc::after { content: " ▴"; }
+  th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2) { text-align: left; }
+  td:nth-child(2) { position: sticky; left: 0; background: inherit; }
+  tbody tr { cursor: pointer; background: #fff; }
+  tbody tr:hover { background: #f3faf3; }
+  tbody tr.sel { background: var(--gl); }
+  .nm b { display: block; } .nm small { color: var(--mut); }
+  .star { background: none; border: 0; font-size: 1.15rem; cursor: pointer; color: #9e9e9e; padding: 0; }
+  .star.on { color: #e0a800; }
+  .up { color: var(--up); } .down { color: var(--down); } .flat { color: #555; }
+  .pos { display: inline-block; width: 70px; height: 8px; background: var(--line); border-radius: 4px; position: relative; vertical-align: middle; }
+  .pos i { position: absolute; top: -3px; width: 4px; height: 14px; background: var(--gd); border-radius: 2px; }
+  .pill { display: inline-block; min-width: 3.2rem; text-align: center; border-radius: 1rem; padding: 0.1rem 0.45rem; font-weight: 700; }
+  .mv { font-size: 0.7rem; background: #fff3cd; color: #8a6100; border-radius: 0.3rem; padding: 0 0.3rem; margin-left: 0.3rem; }
+  #detail { position: sticky; top: 0.8rem; }
+  @media (max-width: 1000px) { #detail { position: static; } }
+  .dh { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; }
+  .dh h2 { margin: 0; font-size: 1.3rem; color: #1b2a1c; }
+  .big { font-size: 1.8rem; font-weight: 800; margin: 0.3rem 0 0; }
+  .per { display: flex; gap: 0.35rem; margin: 0.6rem 0 0.3rem; flex-wrap: wrap; }
+  .per button { border: 1px solid var(--g); background: #fff; color: var(--gd); border-radius: 0.4rem; padding: 0.25rem 0.7rem; font: inherit; cursor: pointer; }
+  .per button.on { background: var(--g); color: #fff; }
+  .leg { font-size: 0.78rem; color: var(--mut); display: flex; gap: 0.8rem; flex-wrap: wrap; }
+  .leg span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 4px; vertical-align: middle; background: var(--c); }
+  svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem 1rem; margin-top: 0.7rem; font-size: 0.9rem; }
+  .stats div { display: flex; justify-content: space-between; border-bottom: 1px dashed var(--line); padding: 0.25rem 0; gap: 0.5rem; }
+  .stats div span:first-child { color: var(--mut); }
+  .fc { background: #fffbea; border: 1px solid #f0d98a; border-radius: 0.6rem; padding: 0.7rem 0.8rem; margin-top: 0.8rem; font-size: 0.9rem; }
+  .fc .pb { height: 10px; background: #c9d6f5; border-radius: 5px; overflow: hidden; margin: 0.35rem 0; }
+  .fc .pb i { display: block; height: 100%; background: var(--up); opacity: 0.8; }
+  .buy { margin-top: 0.8rem; font-size: 0.9rem; display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
+  .buy input { width: 7.5rem; padding: 0.35rem 0.45rem; border: 1px solid #a5d6a7; border-radius: 0.4rem; font: inherit; }
+  .buy button { border: 0; background: var(--g); color: #fff; border-radius: 0.4rem; padding: 0.4rem 0.8rem; font: inherit; cursor: pointer; }
+  .buy button.x { background: #fff; color: var(--gd); border: 1px solid var(--g); }
+  .mine { margin-top: 0.4rem; font-weight: 700; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.7rem; margin-top: 1rem; }
+  .mini { background: #fff; border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.6rem 0.7rem; cursor: pointer; }
+  .mini.sel { outline: 2px solid var(--g); }
+  .mini .t { display: flex; justify-content: space-between; font-weight: 700; }
+  .mini .p { font-size: 0.85rem; color: var(--mut); }
+  .foot { color: var(--mut); font-size: 0.8rem; margin: 1.2rem 0 2rem; line-height: 1.5; }
+  .tip { position: fixed; pointer-events: none; background: #1b2a1c; color: #fff; font-size: 0.8rem; padding: 0.3rem 0.5rem; border-radius: 0.3rem; display: none; z-index: 9; }
+  .err { padding: 2rem; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📊 주가 대시보드</h1>
+  <span class="meta" id="meta">불러오는 중...</span>
+  <span class="sp"></span>
+  <button id="onlyBtn" aria-pressed="false">★ 즐겨찾기만</button>
+  <button onclick="location.reload()">새로 불러오기</button>
+  <a href="./?view=dad">👴 큰 글씨 화면으로</a>
+</header>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid">
+    <section class="card">
+      <h2>전체 종목 <small style="color:var(--mut);font-weight:400">· 제목을 누르면 정렬, 줄을 누르면 오른쪽에 자세히</small></h2>
+      <div class="tw"><table>
+        <thead><tr>
+          <th data-k="fav">★</th><th data-k="name">종목</th><th data-k="last">가격</th><th data-k="won">원화</th>
+          <th data-k="pct">하루</th><th data-k="w">1주</th><th data-k="m">1달</th><th data-k="y">1년</th>
+          <th data-k="posv" title="1년 중 가장 쌀 때(왼쪽)와 비쌀 때(오른쪽) 사이 어디쯤인지">1년 범위 위치</th>
+          <th data-k="pup" title="지금과 비슷한 흐름이던 지난날 중 한 달 뒤 오른 비율">한 달 뒤 오를 비율</th>
+          <th data-k="edge" title="지난 2년 적중률에서 '늘 오른다'고 했을 때 적중률을 뺀 값">예상 실력</th>
+          <th data-k="ret">내 수익률</th>
+        </tr></thead>
+        <tbody id="tb"></tbody>
+      </table></div>
+    </section>
+    <section class="card" id="detail"></section>
+  </div>
+  <div class="cards" id="cards"></div>
+  <p class="foot">평일 아침·저녁에 자동으로 새로 받아요. "한 달 뒤 오를 비율"은 지난 5년 동안 지금과 흐름(한 달·석 달 평균가 위아래, 지난 1주 등락)이 같았던 날들이 20거래일 뒤 오른 비율이고, "예상 실력"은 그 방법을 지난 2년 동안 날마다 써 봤을 때의 적중률이 '늘 오른다'고 한 것보다 몇 %p 나았는지예요. 참고용 숫자일 뿐이니 사고팔 때 이것만 보고 정하지 마세요. 즐겨찾기와 산 가격은 이 기기에만 저장되고 큰 글씨 화면과 같이 쓰여요. 자료: 야후 파이낸스</p>
+</main>
+<div class="tip" id="tip"></div>
+<script>
+(function () {
+  var KEY_ADD = "favAdded", KEY_DEL = "favRemoved", KEY_ONLY = "favOnly", KEY_BUY = "buy", KEY_SEL = "dashSel", KEY_PER = "dashPer";
+  function load(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function $(id) { return document.getElementById(id); }
+
+  var D, items, added = load(KEY_ADD, []), removed = load(KEY_DEL, []), buy = load(KEY_BUY, {});
+  var sortK = null, sortAsc = false, sel = load(KEY_SEL, null), per = load(KEY_PER, 126);
+
+  function isFav(it) { return added.indexOf(it.code) >= 0 || (it.fav && removed.indexOf(it.code) < 0); }
+  function toggleFav(it) {
+    var k = it.code;
+    if (isFav(it)) { added = added.filter(function (x) { return x !== k; }); if (it.fav && removed.indexOf(k) < 0) removed.push(k); }
+    else { removed = removed.filter(function (x) { return x !== k; }); if (!it.fav && added.indexOf(k) < 0) added.push(k); }
+    save(KEY_ADD, added); save(KEY_DEL, removed); render();
+  }
+  function cls(v) { return v == null ? "flat" : v > 0.0001 ? "up" : v < -0.0001 ? "down" : "flat"; }
+  function pct(v, d) { if (v == null || isNaN(v)) return "-"; return (v > 0 ? "▲" : v < 0 ? "▼" : "") + Math.abs(v).toFixed(d == null ? 1 : d) + "%"; }
+  function num(v, f) { return v.toLocaleString("ko-KR", { minimumFractionDigits: f, maximumFractionDigits: f }); }
+  function money(v, cur) {
+    if (v == null) return "-";
+    if (cur === "USD") return "$" + num(v, v < 1 ? 3 : 2);
+    if (cur === "KRW") return num(Math.round(v), 0) + "원";
+    return num(v, 2) + " " + cur;
+  }
+  function won(v) { var a = Math.abs(v), r = a >= 1e6 ? 1000 : a >= 1e4 ? 100 : 10; return Math.round(v / r) * r; }
+  function wonOf(it, v) { return it.cur === "KRW" ? v : it.fx ? v * it.fx : null; }
+  function mineOf(it) {
+    var b = buy[it.code]; if (!b || !b.p) return null;
+    var r = (it.last / b.p - 1) * 100, o = { ret: r, p: b.p, q: b.q || 0 };
+    if (b.q) { o.gain = (it.last - b.p) * b.q; o.val = it.last * b.q; o.cost = b.p * b.q; }
+    return o;
+  }
+
+  function enrich() {
+    items.forEach(function (it, i) {
+      it.i = i;
+      if (it.error) return;
+      it.won = wonOf(it, it.last);
+      it.posv = it.hi > it.lo ? (it.last - it.lo) / (it.hi - it.lo) : 0.5;
+      it.pup = it.fc ? it.fc.p_up : null;
+      it.edge = it.fc && it.fc.hit_rate != null ? (it.fc.hit_rate - it.fc.always_up_rate) * 100 : null;
+    });
+  }
+
+  function kpis() {
+    var ok = items.filter(function (x) { return !x.error; });
+    var up = ok.filter(function (x) { return x.pct > 0; }).length, dn = ok.filter(function (x) { return x.pct < 0; }).length;
+    var avg = ok.reduce(function (s, x) { return s + x.pct; }, 0) / (ok.length || 1);
+    var best = ok.slice().sort(function (a, b) { return b.pct - a.pct; })[0], worst = ok.slice().sort(function (a, b) { return a.pct - b.pct; })[0];
+    var val = 0, cost = 0, cnt = 0;
+    ok.forEach(function (it) {
+      var m = mineOf(it); if (!m || !m.q) return;
+      var v = wonOf(it, m.val), c = wonOf(it, m.cost); if (v == null) return;
+      val += v; cost += c; cnt++;
+    });
+    var bullish = ok.filter(function (x) { return x.pup != null && x.pup >= 0.55; }).length;
+    var h = [
+      ["오늘 오른 / 내린 종목", '<span class="up">' + up + '</span> / <span class="down">' + dn + '</span>', ok.length + "개 중"],
+      ["평균 하루 등락", '<span class="' + cls(avg) + '">' + pct(avg, 2) + "</span>", "단순 평균"],
+      ["가장 많이 오른 종목", best ? '<span class="' + cls(best.pct) + '">' + esc(best.name) + "</span>" : "-", best ? pct(best.pct) : ""],
+      ["가장 많이 내린 종목", worst ? '<span class="' + cls(worst.pct) + '">' + esc(worst.name) + "</span>" : "-", worst ? pct(worst.pct) : ""],
+      ["한 달 뒤 오를 비율 55% 이상", bullish + "개", "지난 흐름 기준 참고"]
+    ];
+    if (cnt) {
+      var g = val - cost;
+      h.push(["내 평가금액 (원화 환산)", num(won(val), 0) + "원",
+        '<span class="' + cls(g) + '">' + (g >= 0 ? "+" : "-") + num(won(Math.abs(g)), 0) + "원 (" + pct((val / cost - 1) * 100) + ")</span> · " + cnt + "종목"]);
+    } else {
+      h.push(["내 평가금액", "-", "오른쪽에서 산 가격과 수량을 넣으면 보여요"]);
+    }
+    $("kpis").innerHTML = h.map(function (k) { return '<div class="kpi"><div class="l">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="s">' + k[2] + "</div></div>"; }).join("");
+  }
+
+  function ordered() {
+    var only = load(KEY_ONLY, false);
+    var a = items.filter(function (x) { return !only || isFav(x); });
+    if (!sortK) return a.filter(isFav).concat(a.filter(function (x) { return !isFav(x); }));
+    function val(x) {
+      if (sortK === "fav") return isFav(x) ? 1 : 0;
+      if (sortK === "name") return x.name;
+      if (sortK === "ret") { var m = x.error ? null : mineOf(x); return m ? m.ret : null; }
+      return x[sortK];
+    }
+    return a.slice().sort(function (p, q) {
+      var u = val(p), v = val(q);
+      if (u == null && v == null) return p.i - q.i; if (u == null) return 1; if (v == null) return -1;
+      var r = typeof u === "string" ? u.localeCompare(v, "ko") : u - v;
+      return (sortAsc ? r : -r) || p.i - q.i;
+    });
+  }
+
+  function table() {
+    var rows = ordered().map(function (it) {
+      var star = '<button class="star' + (isFav(it) ? " on" : "") + '" data-fav="' + esc(it.code) + '">' + (isFav(it) ? "★" : "☆") + "</button>";
+      var nm = '<td class="nm"><b>' + esc(it.name) + (it.big ? '<span class="mv">많이 움직임</span>' : "") + "</b><small>" + esc(it.code) + "</small></td>";
+      if (it.error) return '<tr data-code="' + esc(it.code) + '"><td>' + star + "</td>" + nm + '<td colspan="10" style="text-align:left" class="flat">오늘은 가격을 받아 오지 못했어요</td></tr>';
+      var m = mineOf(it);
+      return '<tr data-code="' + esc(it.code) + '"' + (it.code === sel ? ' class="sel"' : "") + "><td>" + star + "</td>" + nm +
+        "<td>" + money(it.last, it.cur) + "</td>" +
+        "<td>" + (it.won != null && it.cur !== "KRW" ? num(won(it.won), 0) + "원" : "") + "</td>" +
+        '<td class="' + cls(it.pct) + '"><b>' + pct(it.pct, 2) + "</b></td>" +
+        '<td class="' + cls(it.w) + '">' + pct(it.w) + "</td>" +
+        '<td class="' + cls(it.m) + '">' + pct(it.m) + "</td>" +
+        '<td class="' + cls(it.y) + '">' + pct(it.y) + "</td>" +
+        '<td><span class="pos"><i style="left:calc(' + (it.posv * 100).toFixed(0) + '% - 2px)"></i></span> ' + (it.posv * 100).toFixed(0) + "%</td>" +
+        "<td>" + (it.pup == null ? "-" : '<span class="pill" style="background:' + pupColor(it.pup) + '">' + Math.round(it.pup * 100) + "%</span>") + "</td>" +
+        '<td class="' + cls(it.edge) + '">' + (it.edge == null ? "-" : (it.edge >= 0 ? "+" : "") + it.edge.toFixed(0) + "%p") + "</td>" +
+        '<td class="' + (m ? cls(m.ret) : "") + '">' + (m ? pct(m.ret) : '<span class="flat">-</span>') + "</td></tr>";
+    });
+    $("tb").innerHTML = rows.join("");
+    document.querySelectorAll("th").forEach(function (th) {
+      th.classList.toggle("s", th.getAttribute("data-k") === sortK);
+      th.classList.toggle("asc", th.getAttribute("data-k") === sortK && sortAsc);
+    });
+  }
+  function pupColor(p) {
+    var t = Math.max(-1, Math.min(1, (p - 0.5) / 0.25));
+    return t >= 0 ? "rgba(208,0,0," + (0.08 + 0.3 * t).toFixed(2) + ")" : "rgba(0,64,208," + (0.08 - 0.3 * t).toFixed(2) + ")";
+  }
+
+  function spark(it, n) {
+    var c = it.closes.slice(-n), W = 220, H = 50, lo = Math.min.apply(null, c), hi = Math.max.apply(null, c), r = hi - lo || 1;
+    var pts = c.map(function (v, i) { return (i / (c.length - 1) * W).toFixed(1) + "," + (H - 3 - (v - lo) / r * (H - 6)).toFixed(1); }).join(" ");
+    var col = c[c.length - 1] >= c[0] ? "#d00000" : "#0040d0";
+    return '<svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" style="height:50px"><polyline fill="none" stroke="' + col + '" stroke-width="1.6" points="' + pts + '"/></svg>';
+  }
+  function cards() {
+    $("cards").innerHTML = ordered().filter(function (x) { return !x.error; }).map(function (it) {
+      return '<div class="mini' + (it.code === sel ? " sel" : "") + '" data-code="' + esc(it.code) + '"><div class="t"><span>' + (isFav(it) ? "★ " : "") + esc(it.name) +
+        '</span><span class="' + cls(it.pct) + '">' + pct(it.pct) + "</span></div>" + spark(it, 63) +
+        '<div class="p">' + money(it.last, it.cur) + " · 석 달 " + '<span class="' + cls(it.m3) + '">' + pct(it.m3) + "</span></div></div>";
+    }).join("");
+  }
+
+  function ma(arr, n) { var out = [], s = 0; for (var i = 0; i < arr.length; i++) { s += arr[i]; if (i >= n) s -= arr[i - n]; out.push(i >= n - 1 ? s / n : null); } return out; }
+
+  function chart(it) {
+    var all = it.closes, N = Math.min(per, all.length), off = all.length - N;
+    var c = all.slice(off), d = it.dates.slice(off), m20 = ma(all, 20).slice(off), m60 = ma(all, 60).slice(off);
+    var fc = it.fc, H0 = D.horizon || 20, ext = fc ? Math.max(4, Math.round(N * 0.12)) : 0;
+    var vals = c.concat(m20, m60).filter(function (v) { return v != null; });
+    if (fc) vals.push(fc.low, fc.high);
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
+    var W = 640, H = 300, L = 8, R = 62, T = 10, B = 24, pw = W - L - R, ph = H - T - B, tot = N - 1 + ext;
+    function X(i) { return L + i / tot * pw; } function Y(v) { return T + (hi - v) / (hi - lo) * ph; }
+    function path(a) { var s = "", on = false; a.forEach(function (v, i) { if (v == null) { on = false; return; } s += (on ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); on = true; }); return s; }
+    var g = "";
+    for (var k = 0; k <= 4; k++) {
+      var v = lo + (hi - lo) * k / 4, y = Y(v);
+      g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="#e6efe6"/><text x="' + (W - R + 6) + '" y="' + (y + 4) + '" font-size="11" fill="#6b7b6c">' + money(v, it.cur) + "</text>";
+    }
+    var step = Math.max(1, Math.round(N / 5));
+    for (var j = 0; j < N; j += step) g += '<text x="' + X(j) + '" y="' + (H - 6) + '" font-size="11" fill="#6b7b6c" text-anchor="' + (j === 0 ? "start" : "middle") + '">' + d[j].slice(2).replace(/-/g, ".") + "</text>";
+    var last = c[N - 1], col = last >= c[0] ? "#d00000" : "#0040d0";
+    if (fc) {
+      var x0 = X(N - 1), x1 = X(tot);
+      g += '<polygon points="' + x0 + "," + Y(last) + " " + x1 + "," + Y(fc.high) + " " + x1 + "," + Y(fc.low) + '" fill="#ffd54f" opacity="0.45"/>';
+      g += '<line x1="' + x0 + '" y1="' + Y(last) + '" x2="' + x1 + '" y2="' + Y(fc.mid) + '" stroke="#c49000" stroke-dasharray="4 3"/>';
+      g += '<text x="' + (x1 - 2) + '" y="' + (T + 10) + '" font-size="10" fill="#8a6100" text-anchor="end">' + H0 + "거래일 뒤</text>";
+    }
+    g += '<path d="' + path(m60) + '" fill="none" stroke="#9575cd" stroke-width="1.3"/>';
+    g += '<path d="' + path(m20) + '" fill="none" stroke="#ff9800" stroke-width="1.3"/>';
+    g += '<path d="' + path(c) + '" fill="none" stroke="' + col + '" stroke-width="2"/>';
+    g += '<circle cx="' + X(N - 1) + '" cy="' + Y(last) + '" r="3.5" fill="' + col + '"/>';
+    g += '<line id="hl" y1="' + T + '" y2="' + (H - B) + '" stroke="#999" stroke-dasharray="3 3" visibility="hidden"/><circle id="hc" r="4" fill="#1b2a1c" visibility="hidden"/>';
+    g += '<rect id="hit" x="' + L + '" y="' + T + '" width="' + (X(N - 1) - L) + '" height="' + ph + '" fill="transparent"/>';
+    var svg = '<svg viewBox="0 0 ' + W + " " + H + '" id="ch">' + g + "</svg>";
+    return { svg: svg, bind: function () {
+      var el = $("ch"), hit = $("hit"), tip = $("tip");
+      function mv(e) {
+        var r = el.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * W, i = Math.round((sx - L) / pw * tot);
+        if (i < 0 || i > N - 1) { out(); return; }
+        $("hl").setAttribute("x1", X(i)); $("hl").setAttribute("x2", X(i)); $("hl").setAttribute("visibility", "visible");
+        $("hc").setAttribute("cx", X(i)); $("hc").setAttribute("cy", Y(c[i])); $("hc").setAttribute("visibility", "visible");
+        tip.style.display = "block"; tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY - 30) + "px";
+        tip.textContent = d[i] + "  " + money(c[i], it.cur) + (i < N - 1 ? "  · 지금은 그때보다 " + pct((last / c[i] - 1) * 100) : "  · 지금");
+      }
+      function out() { tip.style.display = "none"; $("hl").setAttribute("visibility", "hidden"); $("hc").setAttribute("visibility", "hidden"); }
+      hit.addEventListener("pointermove", mv); hit.addEventListener("pointerdown", mv); hit.addEventListener("pointerleave", out);
+    } };
+  }
+
+  function detail() {
+    var it = items.filter(function (x) { return x.code === sel && !x.error; })[0];
+    if (!it) { it = ordered().filter(function (x) { return !x.error; })[0]; sel = it && it.code; }
+    if (!it) { $("detail").innerHTML = ""; return; }
+    var ch = chart(it), fc = it.fc, m = mineOf(it), b = buy[it.code] || {};
+    var w = it.cur !== "KRW" && it.won != null ? '<span class="flat"> · 약 ' + num(won(it.won), 0) + "원 (1달러 = " + num(Math.round(it.fx), 0) + "원)</span>" : "";
+    var h = '<div class="dh"><h2>' + esc(it.name) + '</h2><span class="flat">' + esc(it.symbol || it.code) + " · " + esc(it.when) + " 마감</span>" +
+      '<button class="star' + (isFav(it) ? " on" : "") + '" data-fav="' + esc(it.code) + '" style="margin-left:auto">' + (isFav(it) ? "★" : "☆") + "</button></div>" +
+      '<p class="big">' + money(it.last, it.cur) + ' <span class="' + cls(it.pct) + '" style="font-size:1.1rem">' + pct(it.pct, 2) + " (" + (it.last - it.prev >= 0 ? "+" : "-") + money(Math.abs(it.last - it.prev), it.cur) + ")</span></p>" +
+      '<div style="font-size:.9rem">' + w + "</div>" +
+      '<div class="per">' + [[21, "1달"], [63, "3달"], [126, "6달"], [260, "1년"]].map(function (p) { return '<button data-per="' + p[0] + '"' + (per === p[0] ? ' class="on"' : "") + ">" + p[1] + "</button>"; }).join("") + "</div>" +
+      ch.svg +
+      '<div class="leg"><span style="--c:' + (it.closes[it.closes.length - 1] >= it.closes[0] ? "#d00000" : "#0040d0") + '">가격</span><span style="--c:#ff9800">한 달 평균(20일)</span><span style="--c:#9575cd">석 달 평균(60일)</span>' + (fc ? '<span style="--c:#ffd54f">한 달 뒤 예상 범위</span>' : "") + "</div>" +
+      '<div class="stats">' +
+      st("1주 / 1달", '<span class="' + cls(it.w) + '">' + pct(it.w) + '</span> / <span class="' + cls(it.m) + '">' + pct(it.m) + "</span>") +
+      st("3달 / 1년", '<span class="' + cls(it.m3) + '">' + pct(it.m3) + '</span> / <span class="' + cls(it.y) + '">' + pct(it.y) + "</span>") +
+      st("1년 최고", money(it.hi, it.cur) + ' <small class="down">' + pct((it.last / it.hi - 1) * 100) + "</small>") +
+      st("1년 최저", money(it.lo, it.cur) + ' <small class="up">' + pct((it.last / it.lo - 1) * 100) + "</small>") +
+      st("한 달 평균가", it.ma20 ? money(it.ma20, it.cur) + ' <small class="' + cls(it.last - it.ma20) + '">' + (it.last >= it.ma20 ? "위" : "아래") + "</small>" : "-") +
+      st("석 달 평균가", it.ma60 ? money(it.ma60, it.cur) + ' <small class="' + cls(it.last - it.ma60) + '">' + (it.last >= it.ma60 ? "위" : "아래") + "</small>" : "-") +
+      "</div>";
+    if (fc) {
+      h += '<div class="fc"><b>한 달 뒤 예상 (참고만)</b><div class="pb"><i style="width:' + (fc.p_up * 100).toFixed(0) + '%"></i></div>' +
+        "오를 비율 <b class=\"" + cls(fc.p_up - 0.5) + "\">" + Math.round(fc.p_up * 100) + "%</b> (" + fc.n_up + " / " + fc.n + "번" + (fc.used_all ? ", 비슷한 날이 적어 전체 날 기준" : "") + ")<br>" +
+        "예상 범위 <b>" + money(fc.low, it.cur) + " ~ " + money(fc.high, it.cur) + "</b> (가운데 " + money(fc.mid, it.cur) + ")<br>" +
+        '<span class="flat">기준: ' + esc(fc.state_words) + "</span><br>" +
+        (fc.hit_rate != null ? "지난 2년 적중률 <b>" + Math.round(fc.hit_rate * 100) + "%</b> · '늘 오른다'면 " + Math.round(fc.always_up_rate * 100) + "% · " + fc.tries + "번 시험" : "") + "</div>";
+    }
+    h += '<div class="buy">산 가격 <input id="bp" type="text" inputmode="decimal" value="' + (b.p || "") + '" placeholder="' + (it.cur === "USD" ? "달러" : "원") + '"> 수량 <input id="bq" type="text" inputmode="numeric" value="' + (b.q || "") + '" placeholder="주"> <button id="bs">저장</button> <button class="x" id="bd">지우기</button></div>';
+    if (m) {
+      var g = m.gain != null ? " · " + (m.gain >= 0 ? "+" : "-") + money(Math.abs(m.gain), it.cur) + (it.cur === "USD" && it.fx ? " (약 " + num(won(Math.abs(m.gain) * it.fx), 0) + "원)" : "") : "";
+      h += '<div class="mine ' + cls(m.ret) + '">내 수익률 ' + pct(m.ret) + g + "</div>";
+    }
+    $("detail").innerHTML = h;
+    ch.bind();
+  }
+  function st(a, b) { return "<div><span>" + a + "</span><span>" + b + "</span></div>"; }
+
+  function render() { kpis(); table(); detail(); cards(); $("onlyBtn").setAttribute("aria-pressed", load(KEY_ONLY, false) ? "true" : "false"); }
+
+  function pick(code, scroll) {
+    sel = code; save(KEY_SEL, sel); render();
+    if (scroll && window.innerWidth <= 1000) $("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target, f = t.closest("[data-fav]");
+    if (f) { var it = items.filter(function (x) { return x.code === f.getAttribute("data-fav"); })[0]; if (it) toggleFav(it); return; }
+    var th = t.closest("th[data-k]");
+    if (th) { var k = th.getAttribute("data-k"); if (sortK === k) { if (sortAsc) { sortK = null; sortAsc = false; } else sortAsc = true; } else { sortK = k; sortAsc = k === "name"; } render(); return; }
+    var p = t.closest("[data-per]");
+    if (p) { per = +p.getAttribute("data-per"); save(KEY_PER, per); detail(); return; }
+    var row = t.closest("tr[data-code], .mini[data-code]");
+    if (row) { pick(row.getAttribute("data-code"), true); return; }
+    if (t.id === "bs" || t.id === "bd") {
+      buy = load(KEY_BUY, {});
+      if (t.id === "bd") delete buy[sel];
+      else {
+        var pv = parseFloat(($("bp").value || "").replace(/[^0-9.]/g, "")), qv = parseFloat(($("bq").value || "").replace(/[^0-9.]/g, ""));
+        if (!(pv > 0)) { $("bp").focus(); return; }
+        buy[sel] = { p: pv, q: qv > 0 ? qv : 0 };
+      }
+      save(KEY_BUY, buy); render();
+    }
+  });
+  $("onlyBtn").addEventListener("click", function () { save(KEY_ONLY, !load(KEY_ONLY, false)); render(); });
+
+  fetch("data.json?v=" + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
+    D = d; items = d.items; enrich();
+    $("meta").textContent = d.updated + " 기준" + (d.usd_krw ? " · 1달러 = " + num(Math.round(d.usd_krw), 0) + "원" : "");
+    render();
+  }).catch(function () {
+    $("meta").textContent = "자료를 불러오지 못했어요";
+    $("kpis").innerHTML = '<div class="card err">자료를 불러오지 못했어요. 잠시 뒤 "새로 불러오기"를 눌러 주세요.</div>';
+  });
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+  var loaded = Date.now();
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && Date.now() - loaded > 30 * 60 * 1000) location.reload(); });
+})();
+</script>
+</body></html>
