@@ -197,7 +197,7 @@ a { color: inherit; }
 /* 모의 투자 */
 .sim-sum { display: grid; grid-template-columns: 1fr 1fr; gap: .65em; margin-top: .9em; }
 .sim-k { padding: .9em 1em; }
-.sim-sum > .card { margin: 0; }
+.sim-sum > .card, .sim-sum > .card + .card { margin: 0; }
 .sim-k .l { color: var(--sub); font-size: .85em; font-weight: 700; }
 .sim-k .v { font-size: 1.45em; font-weight: 800; margin-top: .1em; }
 .sim-k .s { color: var(--sub); font-size: .8em; margin-top: .2em; line-height: 1.45; }

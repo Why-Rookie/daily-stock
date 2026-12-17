@@ -432,7 +432,7 @@
         var right = '<div class="pk-r"><b class="' + S.cls(s.med) + '">' + S.pct(s.med * 100, 1) + '</b><small>1년에 보통</small></div>';
         var body = '<div class="pk-b">100만원 → 보통 <b>' + won(s.med_money) + "</b>, 가장 나빴을 때 <b>" + won(s.worst_money) + "</b></div>" +
           '<div class="pk-e">근거: ' + s.since + "년부터 " + comma(s.windows, 0) + "번(달마다) 따져 보니 1년에 가장 나빴을 때 " + S.pct(s.worst * 100, 1) + ", 가장 좋았을 때 " + S.pct(s.best * 100, 1) + ", 손해로 끝난 때 " + P(s.loss) + "." +
-          (g.divs ? "" : " 배당은 빼고 셌어요(실제 ETF는 배당만큼 조금 더 좋아요).") + " 살 수 있는 종목: " + S.esc(names) + "</div>";
+          (g.divs ? "" : " 배당은 빼고 셌어요(실제 ETF는 배당만큼 조금 더 좋아요).") + (s.windows < 120 ? " 기록이 짧아서 크게 나빴던 시기를 다 겪지 않은 숫자예요." : "") + " 살 수 있는 종목: " + S.esc(names) + "</div>";
         return '<a class="pk" href="#/s/' + encodeURIComponent(g.codes[0]) + '" data-c="' + S.esc(g.codes[0]) + '"><div class="pk-top"><span class="pk-n">' + (i + 1) + '</span><div class="pk-nm"><b>' + S.esc(g.label) + "</b><small>" + S.esc(names) + "</small></div>" + right + "</div>" + body + "</a>";
       }).join("") + "</div>" : '<p class="empty-note">긴 기록을 아직 받지 못했어요.</p>';
       h += '<p class="note">3배 ETF는 오래 들고 있으면 크게 줄어들 수 있어서 넣지 않았어요. 안전한 쪽을 원하시면 ‘가장 나빴을 때’ 숫자를 먼저 보세요.</p>';
