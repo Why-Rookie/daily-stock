@@ -345,8 +345,8 @@
       ev.push({ k: "실적 성장", v: parts.join(", "), c: S.cls((g.rev_g || 0) + (g.earn_g || 0)), m: mark(r.fin),
         w: "최근 분기를 1년 전 같은 분기와 비교했어요" + top(r.fin) + ". 자료: 야후 파이낸스" });
     }
-    if (g.upside != null) ev.push({ k: "전문가 목표가", v: S.price(it, g.target) + " (" + S.pct(g.upside * 100, 0) + ")", c: S.cls(g.upside), m: mark(r.upside),
-      w: "증권사 분석가 " + g.n_an + "명의 평균 목표가" + (g.rec ? ", 의견은 ‘" + g.rec + "’" : "") + top(r.upside) + ". 목표가는 자주 빗나가요." });
+    if (g.upside != null) ev.push({ k: "전문가 목표가", v: S.price(it, g.target) + " (" + S.pct(g.upside * 100, 0) + ")", c: S.cls(g.upside), m: g.upside_out ? "mid" : mark(r.upside),
+      w: "증권사 분석가 " + g.n_an + "명의 평균 목표가" + (g.rec ? ", 의견은 ‘" + g.rec + "’" : "") + (g.upside_out ? ". 지금 가격과 너무 동떨어져 있어서 점수에는 넣지 않았어요" : top(r.upside)) + ". 목표가는 자주 빗나가요." });
     if (g.p_big != null) ev.push({ k: "한 달에 10% 넘게 오른 적", v: P(g.p_big), c: "", m: g.p_big > g.base_big + 0.02 ? "good" : g.p_big < g.base_big - 0.02 ? "bad" : "mid",
       w: "지금과 흐름이 비슷했을 때 기준이에요. 이 종목 평소에는 " + P(g.base_big) + "였어요." });
     if (g.mdd != null) {

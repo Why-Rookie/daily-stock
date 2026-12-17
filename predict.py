@@ -32,7 +32,8 @@ MIN_SAME = 40          # 비슷한 날이 이보다 적으면 전체 날로 계�
 TEST_DAYS = 500        # 지난 2년(거래일)으로 시험
 VOL_DAYS = 60          # 요즘 흔들림을 잴 기간
 HORIZONS = {"d7": 5, "d30": 20}   # 7일 ≈ 거래일 5일, 30일 ≈ 거래일 20일
-BIG_UP = 0.10          # "크게 오름" 기준: 한 달에 10%
+BIG_UP = 0.10        # "크게 오름" 기준: 한 달에 10%
+UPSIDE_MAX = 2.0      # 목표가가 +200% 넘게 높으면 점수에서 뺌
 PICK_N = 5             # 기간별로 고를 종목 수
 SEED_MONEY = 1_000_000 # 모의 투자 원금(원)
 
@@ -175,6 +176,8 @@ def info_factors(info, last):
     out["upside"] = (out["target"] / last - 1) if (out["target"] and last and out["n_an"] >= 3) else None
     if out["upside"] is None:
         out["target"] = None
+    # 목표가가 지금 가격의 3배를 넘으면 오래된 값이거나 소수 의견일 수 있어 점수에서 뺍니다(화면에는 보여 줌)
+    out["upside_out"] = bool(out["upside"] is not None and out["upside"] > UPSIDE_MAX)
     return out
 
 
@@ -198,7 +201,7 @@ def growth_scores(items):
     r_ma = _rank([x.get("ma200") for x in g])
     r_rev = _rank([x.get("rev_g") for x in g])
     r_earn = _rank([x.get("earn_g") for x in g])
-    r_up = _rank([x.get("upside") for x in g])
+    r_up = _rank([None if x.get("upside_out") else x.get("upside") for x in g])
     raw = []
     for i, x in enumerate(g):
         fin = [v for v in (r_rev[i], r_earn[i]) if v is not None]
