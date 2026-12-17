@@ -7,7 +7,7 @@ on:
   workflow_dispatch:          # Actions 화면에서 손으로 돌리기
   push:
     branches: [main]
-    paths: ["종목목록.txt", "build_site.py", "assets/**"]
+    paths: ["종목목록.txt", "종목후보.txt", "build_site.py", "assets/**"]
 
 permissions:
   contents: write
@@ -27,9 +27,6 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-
-      - name: 한글 글꼴 설치
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum
 
       - name: 필요한 프로그램 설치
         run: pip install -r requirements.txt
