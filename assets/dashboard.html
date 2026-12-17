@@ -34,6 +34,7 @@
   table { border-collapse: collapse; width: 100%; white-space: nowrap; font-variant-numeric: tabular-nums; }
   th, td { padding: 0.5rem 0.4rem; text-align: right; border-bottom: 1px solid var(--line); }
   th { font-size: 0.8rem; color: var(--mut); font-weight: 700; cursor: pointer; user-select: none; position: sticky; top: 0; background: #fff; }
+  @media (max-width: 1500px) { th:nth-child(4), td:nth-child(4) { display: none; } }
   th.s::after { content: " ▾"; } th.s.asc::after { content: " ▴"; }
   th:nth-child(1), td:nth-child(1), th:nth-child(2), td:nth-child(2) { text-align: left; }
   td:nth-child(2) { position: sticky; left: 0; background: inherit; }
@@ -98,8 +99,8 @@
         <thead><tr>
           <th data-k="fav">★</th><th data-k="name">종목</th><th data-k="last">가격</th><th data-k="won">원화</th>
           <th data-k="pct">하루</th><th data-k="w">1주</th><th data-k="m">1달</th><th data-k="y">1년</th>
-          <th data-k="posv" title="1년 중 가장 쌀 때(왼쪽)와 비쌀 때(오른쪽) 사이 어디쯤인지">1년 범위 위치</th>
-          <th data-k="pup" title="지금과 비슷한 흐름이던 지난날 중 한 달 뒤 오른 비율">한 달 뒤 오를 비율</th>
+          <th data-k="posv" title="1년 중 가장 쌀 때(왼쪽)와 비쌀 때(오른쪽) 사이 어디쯤인지">1년 위치</th>
+          <th data-k="pup" title="지금과 비슷한 흐름이던 지난날 중 한 달 뒤 오른 비율">한 달 뒤↑</th>
           <th data-k="edge" title="지난 2년 적중률에서 '늘 오른다'고 했을 때 적중률을 뺀 값">예상 실력</th>
           <th data-k="ret">내 수익률</th>
         </tr></thead>
