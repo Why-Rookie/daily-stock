@@ -238,8 +238,8 @@ a { color: inherit; }
 .sp-b { background: var(--brand-ll); border-radius: 10px; padding: .2em .8em .7em; margin-bottom: .6em; font-size: .9em; }
 .sp-b .ev li { padding: .5em 0; }
 .sp-go { display: inline-block; margin-top: .45em; font-weight: 700; color: var(--brand-d); text-decoration: none; }
-.sim-wrap { padding-bottom: .5em; }
-.sim-bar { position: sticky; bottom: max(.5em, env(safe-area-inset-bottom)); z-index: 5; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 1em;
+.sim-wrap { padding-bottom: 5.5em; }
+.sim-bar { position: fixed; left: 50%; transform: translateX(-50%); width: min(600px, calc(100% - 1.6em)); bottom: max(.7em, env(safe-area-inset-bottom)); z-index: 30; display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
   background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 5px; box-shadow: 0 4px 18px rgba(20, 60, 35, .16); }
 .sim-bar button { border: 0; background: transparent; border-radius: 12px; padding: .8em .4em; font-weight: 800; font-size: 1em; color: var(--sub); }
 .sim-bar button.on { background: var(--brand); color: #fff; }
@@ -264,3 +264,4 @@ a { color: inherit; }
 .tr-a { display: grid; grid-template-columns: 1fr auto; gap: .5em; margin-top: .7em; }
 .tr-a .btn { margin: 0; padding: .6em .6em; font-size: .9em; }
 .tr-a .btn:only-child { grid-column: 1 / -1; }
+body:has(.sim-bar:not([hidden])) .toast { bottom: 6.2em; }
