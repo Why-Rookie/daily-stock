@@ -1,5 +1,5 @@
 // 오늘의 주가: 앱으로 설치되게 하고, 인터넷이 잠깐 끊겨도 마지막 화면을 보여 줍니다.
-const CACHE = "daily-stock-v3";
+const CACHE = "daily-stock-v4";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", (e) => {

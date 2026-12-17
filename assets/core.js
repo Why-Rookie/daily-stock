@@ -446,6 +446,7 @@
     return fetch("sim.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) { S.sim = d; return d; });
   };
+  function mdK(iso) { var p = String(iso).split("-"); return +p[1] + "월 " + +p[2] + "일"; }
   S.simHTML = function () {
     var sm = S.sim, d = S.data;
     if (!sm) return '<p class="empty-note">모의 투자 기록을 불러오지 못했어요.</p>';
@@ -454,7 +455,7 @@
       var s = (sm.sum || {})[x[0]] || { done: 0, open: 0 };
       var open = sm.entries.filter(function (e) { return e.h === x[0] && !e.done; });
       var next = open.length ? open[open.length - 1].due : null;
-      if (!s.done) return '<div class="card sim-k"><div class="l">' + x[1] + '</div><div class="v mute">채점 전</div><div class="s">기록 ' + s.open + "번 진행 중" + (next ? " · 첫 채점 " + S.esc(next.slice(5).replace("-", "월 ")) + "일" : "") + "</div></div>";
+      if (!s.done) return '<div class="card sim-k"><div class="l">' + x[1] + '</div><div class="v mute">채점 전</div><div class="s">기록 ' + s.open + "번 진행 중" + (next ? " · 첫 채점 " + S.esc(mdK(next)) : "") + "</div></div>";
       return '<div class="card sim-k"><div class="l">' + x[1] + " · 채점 " + s.done + '번</div><div class="v ' + S.cls(s.avg) + '">' + S.pct(s.avg * 100, 1) + '</div><div class="s">100만원 → 평균 ' + won(s.money) + " · 오른 때 " + P(s.up) +
         (s.win != null ? " · 전체 평균(" + S.pct(s.avg_univ * 100, 1) + ")보다 잘한 때 " + P(s.win) : "") + "</div></div>";
     }).join("") + "</div>";
@@ -464,8 +465,8 @@
     var es = sm.entries.slice(0, 40);
     h += '<h3 class="sim-h">추천 기록</h3>';
     h += es.length ? es.map(function (e) {
-      var dt = e.date.slice(5).replace("-", "월 ") + "일";
-      var st = e.done ? '<span class="tag done">채점 끝</span>' : '<span class="tag wait">' + S.esc(e.due.slice(5).replace("-", "월 ")) + "일 채점</span>";
+      var dt = mdK(e.date);
+      var st = e.done ? '<span class="tag done">채점 끝</span>' : '<span class="tag wait">' + S.esc(mdK(e.due)) + " 채점</span>";
       var r = e.done ? e.ret : e.ret_now;
       var head = '<div class="se-h"><div><b>' + dt + " · " + (e.h === "d7" ? "7일" : "30일") + " 추천</b> " + st + '</div><div class="num ' + S.cls(r) + '"><b>' + S.pct(r == null ? null : r * 100, 1) + '</b><small class="mute"> · 100만원 → ' + won(r == null ? null : 1e6 * (1 + r)) + "</small></div></div>";
       var rows = e.picks.map(function (p) {
