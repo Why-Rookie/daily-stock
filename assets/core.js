@@ -18,6 +18,7 @@
       .then(function (d) {
         S.data = d; S.items = d.items || []; S.byCode = {};
         S.items.forEach(function (it) { S.byCode[it.code] = it; });
+        S.syncDefaults();
         return d;
       });
   };
@@ -32,6 +33,19 @@
     return l.filter(function (c) { return S.byCode[c]; });
   };
   S.saveList = function (l) { S.set("myList", l); };
+  // 가족이 기본 목록(종목목록.txt)에 새 종목을 넣으면, 이미 목록을 고친 기기에도 한 번 더해 줍니다
+  var FIRST_DEFS = ["PLTR", "NVDA", "AAPL", "GOOGL", "RGTI", "TSLA", "SMR", "AMD", "AMZN"];
+  S.newDefs = [];
+  S.syncDefaults = function () {
+    var seen = S.get("seenDefs", FIRST_DEFS), l = S.get("myList", null), changed = false;
+    S.defaultList().forEach(function (c) {
+      if (seen.indexOf(c) >= 0) return;
+      seen.push(c);
+      if (Array.isArray(l) && l.indexOf(c) < 0) { l.push(c); changed = true; S.newDefs.push(c); }
+    });
+    S.set("seenDefs", seen);
+    if (changed) S.saveList(l);
+  };
   S.inList = function (c) { return S.myList().indexOf(c) >= 0; };
   S.addCode = function (c) { var l = S.myList(); if (l.indexOf(c) < 0) { l.push(c); S.saveList(l); } };
   S.removeCode = function (c) { S.saveList(S.myList().filter(function (x) { return x !== c; })); };
@@ -253,26 +267,6 @@
     return '<div class="range"><div class="range-bar"><i style="left:' + p.toFixed(1) + '%"></i></div>' +
       '<div class="range-l"><span>1년 최저 ' + S.esc(S.price(it, it.lo)) + "</span><span>최고 " + S.esc(S.price(it, it.hi)) + "</span></div></div>";
   };
-  S.fcHTML = function (it) {
-    var f = it.fc;
-    if (!f) return '<p class="empty-note">자료가 아직 부족해서 한 달 뒤 예상을 내지 못했어요.</p>';
-    var p = Math.round(f.p_up * 100);
-    var word = p >= 60 ? "오른 적이 많았어요" : p <= 40 ? "내린 적이 많았어요" : "오르고 내린 게 비슷했어요";
-    var hit = f.hit_rate != null ? Math.round(f.hit_rate * 100) : null;
-    return '<div class="fc-box">' +
-      '<div class="sub">지난 5년 중 지금과 흐름이 비슷했던 ' + comma(f.n, 0) + "번, 한 달 뒤에는</div>" +
-      '<div class="fc-big"><span class="up">' + p + "%</span> 확률로 올랐어요</div>" +
-      '<div class="gauge" aria-hidden="true"><i style="width:' + p + '%"></i></div>' +
-      '<div class="gauge-l"><span class="up">오름 ' + p + "%</span><span class=\"down\">내림 " + (100 - p) + "%</span></div>" +
-      '<div class="stats" style="margin-top:.6em">' +
-      '<div class="stat"><span class="k">보통이면</span><span class="v num">' + S.esc(S.price(it, f.mid)) + "</span></div>" +
-      '<div class="stat"><span class="k">범위</span><span class="v num">' + S.esc(S.price(it, f.low)) + " ~ " + S.esc(S.price(it, f.high)) + "</span></div>" +
-      "</div>" +
-      '<p class="sub" style="margin:.7em 0 0">' + S.esc(f.state_words) + " " + word + "." +
-      (hit != null ? " 이 방법으로 지난 2년을 따져 보면 " + hit + "% 맞혔어요." : "") + "</p>" +
-      '<p class="mute" style="margin:.4em 0 0;font-size:.85em">지난 흐름을 세어 본 참고 숫자예요. 앞날을 약속하지는 않아요.</p>' +
-      "</div>";
-  };
   S.newsHTML = function (list, max) {
     list = (list || []).filter(function (n) { return S.safeUrl(n.u); });
     if (max) list = list.slice(0, max);
@@ -290,6 +284,195 @@
       s += '<div class="stat"><span class="k">수익</span><span class="v num ' + S.cls(m.gain) + '">' + (m.gain > 0 ? "+" : "") + S.esc(m.gainW != null ? S.won(m.gainW) : S.price(it, m.gain)) + "</span></div>";
     }
     return s;
+  };
+
+  /* ---------- 앞으로 예상 (7일, 한 달) ---------- */
+  var P = function (v) { return v == null ? "-" : Math.round(v * 100) + "%"; };
+  S.P = P;
+  var rel = function (it, v) { return it.last ? (v / it.last - 1) * 100 : null; };
+  S.bandHTML = function (it, f) {
+    var a = f.lo80, b = f.hi80, pad = (b - a) * 0.08, lo = Math.min(a, it.last) - pad, hi = Math.max(b, it.last) + pad;
+    var x = function (v) { return ((v - lo) / (hi - lo) * 100).toFixed(1) + "%"; };
+    var w = function (u, v) { return ((v - u) / (hi - lo) * 100).toFixed(1) + "%"; };
+    return '<div class="band" aria-hidden="true">' +
+      '<i class="b80" style="left:' + x(f.lo80) + ";width:" + w(f.lo80, f.hi80) + '"></i>' +
+      '<i class="b50" style="left:' + x(f.lo50) + ";width:" + w(f.lo50, f.hi50) + '"></i>' +
+      '<i class="now" style="left:' + x(it.last) + '"></i><i class="md" style="left:' + x(f.mid) + '"></i></div>' +
+      '<div class="band-k"><span><i class="k50"></i>두 번 중 한 번</span><span><i class="k80"></i>열 번 중 여덟 번</span><span><i class="know"></i>지금</span><span><i class="kmd"></i>보통이면</span></div>';
+  };
+  function fcBlock(it, f, label) {
+    var p = Math.round(f.p_up * 100);
+    var pc = function (v) { var r = rel(it, v); return '<span class="' + S.cls(r) + '">' + S.pct(r, 1) + "</span>"; };
+    return '<div class="fc-box">' +
+      '<div class="fc-h"><b>' + label + '</b><span class="mute">비슷한 흐름 ' + comma(f.n, 0) + "번 기준</span></div>" +
+      '<div class="fc-big"><span class="' + (p >= 50 ? "up" : "down") + '">' + p + "%</span> 확률로 올랐어요</div>" +
+      '<div class="gauge" aria-hidden="true"><i style="width:' + p + '%"></i></div>' +
+      '<div class="gauge-l"><span class="up">오름 ' + p + '%</span><span class="down">내림 ' + (100 - p) + "%</span></div>" +
+      '<div class="fc-mid">보통이면 <b class="num">' + S.esc(S.price(it, f.mid)) + "</b> " + pc(f.mid) + "</div>" +
+      S.bandHTML(it, f) +
+      '<div class="stats fc-st">' +
+      '<div class="stat"><span class="k">두 번 중 한 번</span><span class="v num">' + S.esc(S.price(it, f.lo50)) + " ~ " + S.esc(S.price(it, f.hi50)) + "</span></div>" +
+      '<div class="stat"><span class="k">열 번 중 여덟 번</span><span class="v num">' + S.esc(S.price(it, f.lo80)) + " ~ " + S.esc(S.price(it, f.hi80)) + "</span></div>" +
+      "</div>" +
+      (f.cov50 != null ? '<p class="fc-cov">지난 2년 동안 실제 가격이 <b>두 번 중 한 번 범위</b>에 들어온 때 <b>' + P(f.cov50) + "</b>, <b>여덟 번 범위</b>에 들어온 때 <b>" + P(f.cov80) + "</b>였어요.</p>" : "") +
+      "</div>";
+  }
+  S.fcHTML = function (it) {
+    var f = it.fc;
+    if (!f || (!f.d7 && !f.d30)) return '<p class="empty-note">자료가 아직 부족해서 예상을 내지 못했어요.</p>';
+    var h = '<p class="sub fc-why">' + S.esc(f.state_words) + " 그 뒤 어떻게 됐는지 지난 5년을 세어 봤어요. 범위는 요즘 이 종목이 흔들리는 크기에 맞췄어요.</p>";
+    h += '<div class="fc-two">' + (f.d7 ? fcBlock(it, f.d7, "7일 뒤 (다음 주)") : "") + (f.d30 ? fcBlock(it, f.d30, "한 달 뒤") : "") + "</div>";
+    var d = f.d30 || f.d7;
+    if (d.hit_rate != null) h += '<p class="sub" style="margin:.7em 0 0">오르내림 맞힌 비율(지난 2년): 7일 ' + P(f.d7 && f.d7.hit_rate) + ", 한 달 " + P(f.d30 && f.d30.hit_rate) +
+      '. <span class="mute">늘 ‘오른다’고만 했다면 ' + P(f.d7 && f.d7.always_up_rate) + ", " + P(f.d30 && f.d30.always_up_rate) + "였어요.</span></p>";
+    h += '<p class="note">범위를 더 좁히면 맞는 비율이 그만큼 떨어져서, 맞은 비율과 함께 보여 드려요. 참고용이고 앞날을 약속하지 않아요.</p>';
+    return h;
+  };
+
+  /* ---------- 크게 오를 가능성 ---------- */
+  S.growthEvidence = function (it) {
+    var g = it.g || {}, r = g.ranks || {}, ev = [];
+    var top = function (x) { return x == null ? "" : " · 전체 중 상위 " + Math.max(1, Math.round((1 - x) * 100)) + "%"; };
+    var mark = function (x) { return x == null ? "mid" : x >= 0.6 ? "good" : x <= 0.4 ? "bad" : "mid"; };
+    if (g.mom != null) ev.push({ k: "1년 흐름", v: S.pct(g.mom * 100, 1), c: S.cls(g.mom), m: mark(r.mom),
+      w: "최근 한 달을 뺀 지난 1년 수익률" + top(r.mom) + ". 꾸준히 오른 종목이 그 뒤로도 더 오른 경우가 많다는 연구가 있어요." });
+    if (g.ma200 != null) ev.push({ k: "장기 추세", v: (g.ma200 >= 0 ? "200일 평균보다 " + S.pct(g.ma200 * 100, 1) + " 위" : "200일 평균보다 " + S.pct(Math.abs(g.ma200) * 100, 1).replace(/^[+−]/, "") + " 아래"),
+      c: S.cls(g.ma200), m: g.ma200 >= 0 ? "good" : "bad", w: g.ma200 >= 0 ? "길게 보면 오르는 흐름 위에 있어요." : "길게 보면 내리는 흐름이에요." });
+    if (g.rev_g != null || g.earn_g != null) {
+      var parts = [];
+      if (g.rev_g != null) parts.push("매출 " + S.pct(g.rev_g * 100, 0));
+      if (g.earn_g != null) parts.push("이익 " + S.pct(g.earn_g * 100, 0));
+      ev.push({ k: "실적 성장", v: parts.join(", "), c: S.cls((g.rev_g || 0) + (g.earn_g || 0)), m: mark(r.fin),
+        w: "최근 분기를 1년 전 같은 분기와 비교했어요" + top(r.fin) + ". 자료: 야후 파이낸스" });
+    }
+    if (g.upside != null) ev.push({ k: "전문가 목표가", v: S.price(it, g.target) + " (" + S.pct(g.upside * 100, 0) + ")", c: S.cls(g.upside), m: mark(r.upside),
+      w: "증권사 분석가 " + g.n_an + "명의 평균 목표가" + (g.rec ? ", 의견은 ‘" + g.rec + "’" : "") + top(r.upside) + ". 목표가는 자주 빗나가요." });
+    if (g.p_big != null) ev.push({ k: "한 달에 10% 넘게 오른 적", v: P(g.p_big), c: "", m: g.p_big > g.base_big + 0.02 ? "good" : g.p_big < g.base_big - 0.02 ? "bad" : "mid",
+      w: "지금과 흐름이 비슷했을 때 기준이에요. 이 종목 평소에는 " + P(g.base_big) + "였어요." });
+    if (g.mdd != null) {
+      var big = g.vol > 0.5 ? "큰 편" : g.vol > 0.28 ? "보통" : "작은 편";
+      ev.push({ k: "위험(흔들림)", v: big, c: "", m: g.vol > 0.5 ? "bad" : g.vol > 0.28 ? "mid" : "good",
+        w: "지난 1년 가장 높을 때에서 가장 많이 떨어진 폭 " + S.pct(g.mdd * 100, 0) + ". 크게 오를 수 있는 종목은 크게 떨어질 수도 있어요." });
+    }
+    return ev;
+  };
+  S.evHTML = function (ev, max) {
+    if (max) ev = ev.slice(0, max);
+    var ic = { good: "▲", bad: "▼", mid: "•" };
+    return '<ul class="ev">' + ev.map(function (e) {
+      return '<li class="' + e.m + '"><span class="ev-i">' + ic[e.m] + '</span><div><div class="ev-k">' + S.esc(e.k) + ' <b class="' + e.c + '">' + S.esc(e.v) + '</b></div><div class="ev-w">' + S.esc(e.w) + "</div></div></li>";
+    }).join("") + "</ul>";
+  };
+  S.gradeCls = function (g) { return g === "높은 편" ? "up" : g === "낮은 편" ? "down" : "flat"; };
+  S.growthHTML = function (it) {
+    var g = it.g;
+    if (!g || g.score == null) return '<p class="empty-note">자료가 부족해서 아직 따져 보지 못했어요.</p>';
+    return '<div class="gr-head"><div><div class="sub">크게 오를 가능성</div><div class="gr-grade ' + S.gradeCls(g.grade) + '">' + S.esc(g.grade) + "</div></div>" +
+      '<div class="gr-score"><b class="num">' + g.score + '</b><span>점</span><div class="mute">' + g.of + "개 중 " + g.rank + "위</div></div></div>" +
+      '<div class="gauge g-score" aria-hidden="true"><i style="width:' + g.score + '%"></i></div>' +
+      '<h4 class="ev-t">근거</h4>' + S.evHTML(S.growthEvidence(it)) +
+      '<p class="note">점수는 1년 흐름, 장기 추세, 실적 성장, 전문가 목표가를 전체 ' + g.of + "개 종목과 비교한 순위를 평균 낸 거예요. 실적과 목표가는 지금 값만 있어 지난 기록으로 시험하지 못했어요. 참고용이고 투자 권유가 아니에요.</p>";
+  };
+
+  /* ---------- 기간별 추천 ---------- */
+  S.PICK_TABS = [["d7", "7일"], ["d30", "30일"], ["y1", "1년"], ["y10", "10년"], ["y20", "20년"]];
+  var won = function (v) { return v == null ? "-" : comma(Math.round(v / 1e4), 0) + "만원"; };
+  S.wonShort = won;
+  function btBox(b, H, title) {
+    if (!b) return '<div class="bt"><p class="sub">지난 기록이 부족해서 아직 시험하지 못했어요.</p></div>';
+    var verdict = b.win >= 0.55 ? ["good", "전체 평균보다 나은 때가 많았어요."] : b.win <= 0.45 ? ["bad", "전체 평균보다 못한 때가 많았어요. 가볍게 참고만 하세요."] : ["mid", "전체 평균과 비슷했어요. 큰 기대는 하지 않는 게 좋아요."];
+    var h = '<div class="bt"><div class="bt-t">' + title + "</div>" +
+      '<div class="bt-v ' + verdict[0] + '">' + verdict[1] + "</div>" +
+      '<div class="stats">' +
+      '<div class="stat"><span class="k">고른 5종목 평균</span><span class="v num ' + S.cls(b.avg_pick) + '">' + S.pct(b.avg_pick * 100, 1) + "</span></div>" +
+      '<div class="stat"><span class="k">전체 종목 평균</span><span class="v num ' + S.cls(b.avg_univ) + '">' + S.pct(b.avg_univ * 100, 1) + "</span></div>" +
+      '<div class="stat"><span class="k">평균보다 잘한 때</span><span class="v num">' + P(b.win) + "</span></div>" +
+      '<div class="stat"><span class="k">오른 때</span><span class="v num">' + P(b.up) + "</span></div>";
+    if (b.money_pick != null) h += '<div class="stat"><span class="k">100만원을 계속 굴렸다면</span><span class="v num ' + S.cls(b.money_pick - 1e6) + '">' + won(b.money_pick) + "</span></div>" +
+      '<div class="stat"><span class="k">전체 평균으로 굴렸다면</span><span class="v num ' + S.cls(b.money_univ - 1e6) + '">' + won(b.money_univ) + "</span></div>";
+    h += "</div><p class=\"note\">" + S.esc(b.from.replace(/-/g, ".")) + "부터 " + S.esc(b.to.replace(/-/g, ".")) + "까지 " + b.periods + "번 골라 본 결과예요. 지금 목록에 남아 있는 종목만으로 시험해서 실제보다 좋게 나올 수 있어요.</p></div>";
+    return h;
+  }
+  function pickRow(it, rank, right, body) {
+    return '<a class="pk" href="#/s/' + encodeURIComponent(it.code) + '" data-c="' + S.esc(it.code) + '">' +
+      '<div class="pk-top"><span class="pk-n">' + rank + '</span><div class="pk-nm"><b>' + S.esc(it.name) + "</b><small>" + S.esc(S.tag(it)) + " · " + S.esc(S.price(it)) + "</small></div>" + right + "</div>" + body + "</a>";
+  }
+  S.picksHTML = function (key) {
+    var d = S.data, h = '<div class="warn">참고용 예측이에요. 투자 권유가 아니고, 앞날을 약속하지 않아요.' + (key === "y10" || key === "y20" ? " 특히 10년, 20년은 그동안 무슨 일이 생길지 몰라 불확실성이 아주 커요." : "") + "</div>";
+    if (key === "d7" || key === "d30") {
+      var days = key === "d7" ? 7 : 30, list = (d.picks || {})[key] || [];
+      h += '<p class="sub pk-why">지난 5년 중 지금과 흐름이 비슷했던 때, ' + days + "일 뒤 오른 비율이 가장 높았던 종목이에요. 3배 ETF처럼 위험이 아주 큰 종목은 뺐어요.</p>";
+      h += '<div class="pk-list">' + list.map(function (p, i) {
+        var it = S.byCode[p.code]; if (!it) return "";
+        var right = '<div class="pk-r"><b class="up">' + P(p.p_up) + '</b><small>오른 비율</small></div>';
+        var r = rel(it, p.mid);
+        var body = '<div class="pk-b">보통이면 <b>' + S.esc(S.price(it, p.mid)) + '</b> <span class="' + S.cls(r) + '">' + S.pct(r, 1) + "</span> · 두 번 중 한 번 범위 " + S.esc(S.price(it, p.lo50)) + " ~ " + S.esc(S.price(it, p.hi50)) + "</div>" +
+          '<div class="pk-e">근거: 비슷한 흐름 ' + comma(p.n, 0) + "번 중 " + Math.round(p.p_up * p.n) + "번 올랐어요. 이 방법이 이 종목에서 지난 2년 오르내림을 맞힌 비율 " + P(p.hit) + " (늘 ‘오른다’고만 했다면 " + P(p.always) + ")</div>";
+        return pickRow(it, i + 1, right, body);
+      }).join("") + "</div>";
+      h += btBox((d.bt || {})[key], days, "이 방법을 지난 2년에 그대로 써 봤다면 (" + days + "일마다 5종목)");
+    } else if (key === "y1") {
+      var l1 = (d.picks || {}).y1 || [];
+      h += '<p class="sub pk-why">1년 흐름, 장기 추세, 실적 성장, 전문가 목표가를 합친 ‘크게 오를 가능성’ 점수가 높은 종목이에요. ETF와 3배 ETF는 뺐어요.</p>';
+      h += '<div class="pk-list">' + l1.map(function (p, i) {
+        var it = S.byCode[p.code]; if (!it) return "";
+        var right = '<div class="pk-r"><b class="up">' + p.score + '점</b><small>' + S.esc(it.g.grade) + "</small></div>";
+        return pickRow(it, i + 1, right, '<div class="pk-e">' + S.evHTML(S.growthEvidence(it), 4) + "</div>");
+      }).join("") + "</div>";
+      h += btBox((d.bt || {}).y1, 365, "가격으로 만든 점수(1년 흐름+장기 추세)만으로 지난 기록을 시험해 보면 (매달 5종목을 1년)");
+    } else {
+      var yk = key, yrs = key === "y10" ? 10 : 20;
+      var L = (d.long || []).filter(function (g) { return g[yk] && g[yk].rank; }).sort(function (a, b) { return a[yk].rank - b[yk].rank; });
+      h += '<p class="sub pk-why">' + yrs + "년 뒤 한 종목이 어떻게 될지는 셀 근거가 부족해요. 그래서 여러 기업에 나눠 투자하는 지수와 ETF를 지난 수십 년 기록으로 봤어요. 아무 달에 사서 " + yrs + "년 들고 있었다면 어땠는지 센 숫자예요.</p>";
+      h += L.length ? '<div class="pk-list">' + L.map(function (g, i) {
+        var s = g[yk], names = g.codes.map(function (c) { return S.byCode[c] ? S.byCode[c].name : c; }).join(", ");
+        var first = S.byCode[g.codes[0]];
+        var right = '<div class="pk-r"><b class="' + S.cls(s.med) + '">' + S.pct(s.med * 100, 1) + '</b><small>1년에 보통</small></div>';
+        var body = '<div class="pk-b">100만원 → 보통 <b>' + won(s.med_money) + "</b>, 가장 나빴을 때 <b>" + won(s.worst_money) + "</b></div>" +
+          '<div class="pk-e">근거: ' + s.since + "년부터 " + comma(s.windows, 0) + "번(달마다) 따져 보니 1년에 가장 나빴을 때 " + S.pct(s.worst * 100, 1) + ", 가장 좋았을 때 " + S.pct(s.best * 100, 1) + ", 손해로 끝난 때 " + P(s.loss) + "." +
+          (g.divs ? "" : " 배당은 빼고 셌어요(실제 ETF는 배당만큼 조금 더 좋아요).") + " 살 수 있는 종목: " + S.esc(names) + "</div>";
+        return '<a class="pk" href="#/s/' + encodeURIComponent(g.codes[0]) + '" data-c="' + S.esc(g.codes[0]) + '"><div class="pk-top"><span class="pk-n">' + (i + 1) + '</span><div class="pk-nm"><b>' + S.esc(g.label) + "</b><small>" + S.esc(names) + "</small></div>" + right + "</div>" + body + "</a>";
+      }).join("") + "</div>" : '<p class="empty-note">긴 기록을 아직 받지 못했어요.</p>';
+      h += '<p class="note">3배 ETF는 오래 들고 있으면 크게 줄어들 수 있어서 넣지 않았어요. 안전한 쪽을 원하시면 ‘가장 나빴을 때’ 숫자를 먼저 보세요.</p>';
+    }
+    return h;
+  };
+
+  /* ---------- 모의 투자 ---------- */
+  S.sim = null;
+  S.loadSim = function () {
+    return fetch("sim.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { S.sim = d; return d; });
+  };
+  S.simHTML = function () {
+    var sm = S.sim, d = S.data;
+    if (!sm) return '<p class="empty-note">모의 투자 기록을 불러오지 못했어요.</p>';
+    var h = '<div class="warn">실제 돈은 오가지 않아요. 날마다 7일·30일 추천 5종목을 그날 가격으로 적어 두고, 기간이 지나면 실제 가격과 비교해요. 추천마다 100만원을 5종목에 똑같이 나눠 넣었다고 쳐요.</div>';
+    h += '<div class="sim-sum">' + [["d7", "7일 추천"], ["d30", "30일 추천"]].map(function (x) {
+      var s = (sm.sum || {})[x[0]] || { done: 0, open: 0 };
+      var open = sm.entries.filter(function (e) { return e.h === x[0] && !e.done; });
+      var next = open.length ? open[open.length - 1].due : null;
+      if (!s.done) return '<div class="card sim-k"><div class="l">' + x[1] + '</div><div class="v mute">채점 전</div><div class="s">기록 ' + s.open + "번 진행 중" + (next ? " · 첫 채점 " + S.esc(next.slice(5).replace("-", "월 ")) + "일" : "") + "</div></div>";
+      return '<div class="card sim-k"><div class="l">' + x[1] + " · 채점 " + s.done + '번</div><div class="v ' + S.cls(s.avg) + '">' + S.pct(s.avg * 100, 1) + '</div><div class="s">100만원 → 평균 ' + won(s.money) + " · 오른 때 " + P(s.up) +
+        (s.win != null ? " · 전체 평균(" + S.pct(s.avg_univ * 100, 1) + ")보다 잘한 때 " + P(s.win) : "") + "</div></div>";
+    }).join("") + "</div>";
+    var bt = d && d.bt || {};
+    if (bt.d7 || bt.d30) h += '<p class="sub" style="margin:.9em .2em">기다리는 동안 참고: 같은 방법을 지난 2년에 써 봤다면 7일 추천은 전체 평균보다 잘한 때 ' + P(bt.d7 && bt.d7.win) + ", 30일 추천은 " + P(bt.d30 && bt.d30.win) + "였어요.</p>";
+    var es = sm.entries.slice(0, 40);
+    h += '<h3 class="sim-h">추천 기록</h3>';
+    h += es.length ? es.map(function (e) {
+      var dt = e.date.slice(5).replace("-", "월 ") + "일";
+      var st = e.done ? '<span class="tag done">채점 끝</span>' : '<span class="tag wait">' + S.esc(e.due.slice(5).replace("-", "월 ")) + "일 채점</span>";
+      var r = e.done ? e.ret : e.ret_now;
+      var head = '<div class="se-h"><div><b>' + dt + " · " + (e.h === "d7" ? "7일" : "30일") + " 추천</b> " + st + '</div><div class="num ' + S.cls(r) + '"><b>' + S.pct(r == null ? null : r * 100, 1) + '</b><small class="mute"> · 100만원 → ' + won(r == null ? null : 1e6 * (1 + r)) + "</small></div></div>";
+      var rows = e.picks.map(function (p) {
+        var it = { cur: p.cur, last: p.price }, rr = e.done ? p.ret : p.ret_now, to = e.done ? p.exit : p.now;
+        return '<tr><td>' + S.esc(p.name) + '</td><td class="num">' + S.esc(S.price(it, p.price)) + '</td><td class="num">' + S.esc(to == null ? "-" : S.price(it, to)) + '</td><td class="num ' + S.cls(rr) + '">' + S.pct(rr == null ? null : rr * 100, 1) + "</td></tr>";
+      }).join("");
+      return '<div class="card se">' + head + '<table class="se-t"><thead><tr><th>종목</th><th>추천 때</th><th>' + (e.done ? "채점 때" : "지금") + "</th><th>수익률</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+        (e.done && e.ret_univ != null ? '<div class="se-f">같은 기간 전체 종목 평균 <span class="' + S.cls(e.ret_univ) + '">' + S.pct(e.ret_univ * 100, 1) + "</span> · " + (e.ret > e.ret_univ ? "평균보다 잘했어요" : "평균보다 못했어요") + "</div>" : "") + "</div>";
+    }).join("") : '<p class="empty-note">아직 기록이 없어요. 다음 업데이트부터 쌓여요.</p>';
+    return h;
   };
 
   /* ---------- 소리로 읽기 ---------- */

@@ -15,3 +15,4 @@ TSLA        테슬라
 SMR         뉴스케일 파워
 AMD         AMD
 AMZN        아마존
+IVVD        인비비드

@@ -6,8 +6,9 @@ build_site.py  ―  아버님 휴대폰용 주가 앱의 자료(site/data.json)�
   주가를 야후 파이낸스에서 받고, 종목마다 최근 뉴스(구글 뉴스, 야후 파이낸스)를 모읍니다.
 - 화면(큰 글씨 화면 index.html, 대시보드 dashboard.html)은 assets/ 폴더에 있고,
   휴대폰이 data.json 을 읽어서 그립니다. 종목 추가·삭제와 즐겨찾기는 휴대폰마다 저장됩니다.
-- "한 달 뒤 예상"은 지난 5년 중 지금과 흐름이 비슷했던 날들이 한 달 뒤 어떻게 됐는지를
-  세어 본 참고 숫자입니다. 앞날을 맞힌다는 보장은 없습니다.
+- 7일·한 달 뒤 예상, 크게 오를 가능성, 기간별 추천, 모의 투자 계산은 predict.py 에 있습니다.
+  모두 지난 기록을 세어 본 참고 숫자이고, 앞날을 약속하거나 투자를 권하는 것이 아닙니다.
+- 모의 투자 기록은 기록/모의투자.json 에 쌓이고, GitHub Actions 가 저장소에 다시 올려 둡니다.
 - GitHub Actions 가 평일마다 이 파일을 실행하고, 결과를 GitHub Pages 에 올립니다.
 """
 
@@ -31,6 +32,8 @@ import numpy as np
 import pandas as pd
 import yfinance as yf
 
+import predict
+
 logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 warnings.filterwarnings("ignore")
 
@@ -39,10 +42,8 @@ LIST_FILE = os.path.join(HERE, "종목목록.txt")
 MORE_FILE = os.path.join(HERE, "종목후보.txt")
 OUT_DIR = os.path.join(HERE, "site")
 PERIOD = "5y"             # 예상 계산에 쓸 기간
-HORIZON = 20              # 예상 기간: 거래일 20일 ≈ 한 달
-MIN_SAME = 40             # 비슷한 날이 이보다 적으면 전체 날로 계산
 MOVER_PCT = 3             # 하루에 이만큼(%) 넘게 움직이면 "많이 움직임" 표시
-TEST_DAYS = 500           # 맞힌 비율을 따져 볼 기간: 거래일 500일 ≈ 2년
+SIM_FILE = os.path.join(HERE, "기록", "모의투자.json")  # 모의 투자 기록(저장소에 남음)
 SERIES_DAYS = 260         # 화면 그래프용으로 넘길 날 수(약 1년)
 NEWS_KO = 10              # 종목마다 모을 국내 뉴스 수
 NEWS_EN = 6               # 종목마다 모을 해외(영어) 뉴스 수
@@ -163,83 +164,6 @@ def currency_of(symbol, meta):
     return "USD"
 
 
-def forecast(df):
-    """
-    흐름(state)을 세 가지로 나눕니다.
-      - 최근 한 달 평균가(20일)보다 높은가
-      - 최근 석 달 평균가(60일)보다 높은가
-      - 지난 1주일(5일) 동안 올랐는가
-    지금과 흐름이 같았던 지난날들이 20거래일 뒤 올랐는지 세어 '오를 가능성'으로 보여 줍니다.
-    그리고 같은 방법을 지난 2년 동안 그날그날 써 봤다면 몇 번 맞혔을지도 따져 봅니다.
-    """
-    c = df["Close"].astype(float)
-    ma20, ma60 = c.rolling(20).mean(), c.rolling(60).mean()
-    r5 = c / c.shift(5) - 1
-    fwd = c.shift(-HORIZON) / c - 1
-    valid = ma60.notna() & r5.notna()
-    state = ((c > ma20).astype(int) * 4 + (c > ma60).astype(int) * 2 + (r5 > 0).astype(int))
-    state = state.where(valid)
-
-    if not valid.iloc[-1]:
-        return None
-    cur_state = int(state.iloc[-1])
-    hist = pd.DataFrame({"s": state, "f": fwd}).dropna()
-    if len(hist) < 120:
-        return None
-
-    same = hist[hist["s"] == cur_state]
-    used_all = len(same) < MIN_SAME
-    pool = hist if used_all else same
-    p_up = float((pool["f"] > 0).mean())
-    q25, q50, q75 = (float(x) for x in pool["f"].quantile([0.25, 0.5, 0.75]))
-    last = float(c.iloc[-1])
-
-    # 지난 2년 동안 그날그날 써 봤다면? (그날까지 결과가 나온 날만 써서)
-    s_arr = state.to_numpy()
-    f_arr = fwd.to_numpy()
-    n = len(c)
-    cnt = np.zeros(8)
-    upc = np.zeros(8)
-    tot = up_tot = 0
-    hits = tries = always_up_hits = 0
-    start = max(0, n - HORIZON - TEST_DAYS)
-    for i in range(n):
-        j = i - HORIZON  # 오늘(i) 기준으로 결과가 이미 나온 날
-        if j >= 0 and not np.isnan(s_arr[j]) and not np.isnan(f_arr[j]):
-            k = int(s_arr[j])
-            cnt[k] += 1
-            upc[k] += f_arr[j] > 0
-            tot += 1
-            up_tot += f_arr[j] > 0
-        if i < start or np.isnan(s_arr[i]) or np.isnan(f_arr[i]) or tot < 120:
-            continue
-        k = int(s_arr[i])
-        p = upc[k] / cnt[k] if cnt[k] >= MIN_SAME else up_tot / tot
-        went_up = f_arr[i] > 0
-        hits += (p >= 0.5) == went_up
-        always_up_hits += went_up
-        tries += 1
-
-    words = [
-        "최근 한 달 평균가보다 " + ("높고" if cur_state & 4 else "낮고"),
-        "석 달 평균가보다 " + ("높고" if cur_state & 2 else "낮고"),
-        "지난 1주일 동안 " + ("올랐던" if cur_state & 1 else "내렸던"),
-    ]
-    return {
-        "p_up": p_up,
-        "n": int(len(pool)),
-        "n_up": int((pool["f"] > 0).sum()),
-        "used_all": used_all,
-        "state_words": ", ".join(words) + " 때",
-        "low": last * (1 + q25),
-        "mid": last * (1 + q50),
-        "high": last * (1 + q75),
-        "hit_rate": (hits / tries) if tries else None,
-        "always_up_rate": (always_up_hits / tries) if tries else None,
-        "tries": tries,
-    }
-
-
 def change_since(c, days):
     if len(c) <= days:
         return None
@@ -329,7 +253,7 @@ def one(entry, fx):
     if symbol is None or len(df) < 2:
         print(f"[{code}] 못 받음", flush=True)
         base["error"] = True
-        return base, None
+        return base, None, None
 
     cur = currency_of(symbol, meta)
     rate = fx if (cur == "USD" and fx) else None
@@ -338,7 +262,7 @@ def one(entry, fx):
     pct = (last / prev - 1) * 100
     kind = "ETF" if (meta.get("instrumentType") or "").upper() == "ETF" or "ETF" in name or name.startswith(("KODEX", "TIGER")) else "주식"
     market = "한국" if symbol.endswith((".KS", ".KQ")) else "미국"
-    fc = forecast(df)
+    fc, series = predict.forecast(df)
     year = c.tail(252)
     tail = c.tail(SERIES_DAYS)
     ma20, ma60 = c.rolling(20).mean().iloc[-1], c.rolling(60).mean().iloc[-1]
@@ -355,7 +279,8 @@ def one(entry, fx):
         "hi": r2(year.max(), cur), "lo": r2(year.min(), cur), "ma20": r2(ma20, cur), "ma60": r2(ma60, cur),
         "big": abs(pct) >= MOVER_PCT,
         "dates": [int(x.strftime("%y%m%d")) for x in tail.index], "closes": [r2(v, cur) for v in tail],
-        "fc": ({k: (round(v, 4) if isinstance(v, float) else v) for k, v in fc.items()} if fc else None),
+        "fc": round_fc(fc, cur),
+        "g": growth_inputs(symbol, kind, c, last, fc),
         "news": ko, "news_en": en,
     })
     for k in ("w", "m", "m3", "y"):
@@ -365,7 +290,46 @@ def one(entry, fx):
     status = {"code": code, "symbol": symbol, "last_day": str(d.date()), "last_close": last,
               "market_time_kst": rmt.isoformat() if rmt else None, "news_ko": len(ko), "news_en": len(en)}
     print(f"[{code}] 완료 ({symbol}, {base['when']}, {pct:+.2f}%, 뉴스 {len(ko)}+{len(en)})", flush=True)
-    return base, status
+    return base, status, {"closes": c, "series": series}
+
+
+def round_fc(fc, cur):
+    if not fc:
+        return None
+    out = {"state_words": fc.get("state_words", "")}
+    for key in predict.HORIZONS:
+        f = fc.get(key)
+        if not f:
+            continue
+        out[key] = {k: (r2(v, cur) if k in ("mid", "lo50", "hi50", "lo80", "hi80")
+                        else (round(v, 4) if isinstance(v, float) else v)) for k, v in f.items()}
+    return out
+
+
+def growth_inputs(symbol, kind, c, last, fc):
+    """크게 오를 가능성 재료. 주식은 야후 파이낸스 기업 정보(실적, 전문가 목표가)도 씁니다."""
+    g = predict.price_factors(c)
+    if kind == "주식":
+        info = {}
+        for n in range(2):
+            try:
+                info = yf.Ticker(symbol).info or {}
+                break
+            except Exception:
+                time.sleep(2 * (n + 1))
+        g.update(predict.info_factors(info, last))
+    d30 = (fc or {}).get("d30") or {}
+    g["p_big"], g["base_big"] = d30.get("p_big"), d30.get("base_big")
+    return {k: (round(v, 4) if isinstance(v, float) else v) for k, v in g.items()}
+
+
+def monthly(symbol):
+    df = yf.Ticker(symbol).history(period="max", interval="1mo", auto_adjust=True)
+    if df is None or df.empty:
+        return None
+    s = df["Close"].dropna()
+    s.index = pd.DatetimeIndex([pd.Timestamp(x.year, x.month, 1) for x in s.index])
+    return s[~s.index.duplicated(keep="last")]
 
 
 # ------------------------------------------------------------
@@ -387,18 +351,36 @@ def build():
         results = list(ex.map(lambda e: one(e, fx), entries))
     items = [r[0] for r in results]
     status = [r[1] for r in results if r[1]]
+    extra = {r[0]["code"]: r[2] for r in results if r[2]}
     ok = len(status)
     if ok == 0 or not any(not it.get("error") for it in items if it["def"]):
         print("처음 화면 종목을 하나도 못 받아서 페이지를 바꾸지 않아요.")
         sys.exit(1)
 
+    # 크게 오를 가능성 점수, 기간별 추천, 지난 기록으로 시험, 10·20년 기록, 모의 투자
+    predict.growth_scores(items)
+    series = {c: x["series"] for c, x in extra.items() if x.get("series")}
+    closes = {c: x["closes"] for c, x in extra.items()}
+    picks = {k: predict.short_picks(items, k) for k in predict.HORIZONS}
+    picks["y1"] = predict.year_picks(items)
+    bt = {k: predict.backtest_short(series, items, k, h) for k, h in predict.HORIZONS.items()}
+    bt["y1"] = predict.backtest_year(closes, items)
+    by_code = {it["code"]: it for it in items}
+    long = predict.long_term(monthly, by_code)
+    print("추천:", {k: [p["code"] for p in v] for k, v in picks.items()})
+    print("시험:", json.dumps(bt, ensure_ascii=False))
+
     now = datetime.now(KST)
+    os.makedirs(os.path.dirname(SIM_FILE), exist_ok=True)
+    sim = predict.update_sim(SIM_FILE, items, picks, now.date())
+    with open(os.path.join(OUT_DIR, "sim.json"), "w", encoding="utf-8") as f:
+        json.dump(predict.sim_for_page(sim), f, ensure_ascii=False, separators=(",", ":"))
     ampm = "오전" if now.hour < 12 else "오후"
     h12 = now.hour % 12 or 12
     updated = f"{now.month}월 {now.day}일({WEEKDAY[now.weekday()]}) {ampm} {h12}시 {now.minute}분"
     with open(os.path.join(OUT_DIR, "data.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": updated, "updated_kst": now.isoformat(), "usd_krw": fx,
-                   "horizon": HORIZON, "mover_pct": MOVER_PCT, "items": items},
+                   "mover_pct": MOVER_PCT, "picks": picks, "bt": bt, "long": long, "items": items},
                   f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(OUT_DIR, "status.json"), "w", encoding="utf-8") as f:
         json.dump({"updated_kst": now.isoformat(), "usd_krw": fx, "ok": ok, "total": len(items),

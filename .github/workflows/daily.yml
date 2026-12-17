@@ -7,7 +7,7 @@ on:
   workflow_dispatch:          # Actions 화면에서 손으로 돌리기
   push:
     branches: [main]
-    paths: ["종목목록.txt", "종목후보.txt", "build_site.py", "assets/**"]
+    paths: ["종목목록.txt", "종목후보.txt", "build_site.py", "predict.py", "assets/**"]
 
 permissions:
   contents: write
@@ -43,3 +43,16 @@ jobs:
           git add -A
           git commit -q -m "주가 페이지 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
+
+      - name: 모의 투자 기록 저장 (main 가지)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "기록/모의투자.json"
+          if git diff --cached --quiet; then echo "바뀐 기록 없음"; exit 0; fi
+          git commit -q -m "모의 투자 기록 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
