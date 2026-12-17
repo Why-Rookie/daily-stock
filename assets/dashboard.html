@@ -11,7 +11,7 @@
 <script>try { localStorage.setItem("view", "me"); } catch (e) {}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=2">
+<link rel="stylesheet" href="core.css?v=3">
 <style>
   html { font-size: 15px; }
   .appbar .in { gap: .8em; flex-wrap: wrap; }
@@ -120,7 +120,7 @@
   <p class="foot" style="margin-top:1.4em">가격은 야후 파이낸스, 뉴스는 구글 뉴스와 야후 파이낸스에서 모아 평일 저녁과 아침에 저절로 바뀌어요. ‘한 달 뒤’ 숫자는 지난 5년 흐름을 세어 본 참고 숫자이고 앞날을 약속하지 않아요. 종목 목록, 즐겨찾기, 산 가격은 이 기기에만 저장돼요.</p>
 </div>
 
-<script src="core.js?v=2"></script>
+<script src="core.js?v=3"></script>
 <script>
 (function () {
   "use strict";
@@ -235,7 +235,7 @@
       '<div id="nlist">' + S.newsHTML(newsTab === "en" ? it.news_en : it.news) + "</div></div>";
     p.innerHTML = h;
     bindPanel(it);
-    var draw = function () { S.chart(document.getElementById("chart"), it, per, { readout: document.getElementById("ro"), w: 720, h: 280 }); };
+    var draw = function () { S.chart(document.getElementById("chart"), it, per, { readout: document.getElementById("ro"), fs: 12 }); };
     draw();
     document.getElementById("per").onclick = function (e) {
       var bt = e.target.closest("button"); if (!bt) return;

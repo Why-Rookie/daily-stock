@@ -157,12 +157,18 @@
   // 넓이 그래프. 기간의 처음 가격보다 높으면 빨강, 낮으면 파랑
   S.chart = function (box, it, days, opts) {
     opts = opts || {};
-    var W = opts.w || 640, H = opts.h || 260, PL = 8, PR = opts.axis === false ? 8 : 64, PT = 16, PB = 26;
+    var FS = opts.fs || 12, bw = box.clientWidth || 0;
+    var W = bw > 200 ? Math.round(bw) : (opts.w || 640), H = Math.round(Math.max(200, Math.min(320, W * 0.55)));
+    var PL = 4, PR = opts.axis === false ? 6 : Math.round(FS * 5.2), PT = 14, PB = Math.round(FS * 2);
     var s = S.slice(it, days), c = s.closes, n = c.length;
     if (n < 2) { box.innerHTML = '<p class="empty-note">그래프를 그릴 자료가 부족해요.</p>'; return; }
     var lo = Math.min.apply(null, c), hi = Math.max.apply(null, c);
     if (hi === lo) { hi += 1; lo -= 1; }
     var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+    if (opts.axis !== false) {
+      var lw = Math.max(S.price(it, hi).length, S.price(it, lo).length);
+      PR = Math.round(FS * 0.6 * lw) + 10;
+    }
     var X = function (i) { return PL + (W - PL - PR) * i / (n - 1); };
     var Y = function (v) { return PT + (H - PT - PB) * (hi - v) / (hi - lo); };
     var up = c[n - 1] >= c[0], col = up ? "#e42939" : "#1e6fe8";
@@ -173,7 +179,7 @@
     for (var k = 0; k <= 3; k++) {
       var v = lo + (hi - lo) * (k + 0.5) / 4, y = Y(v);
       g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#eef2ef"/>';
-      if (opts.axis !== false) g += '<text x="' + (W - PR + 8) + '" y="' + (y + 4).toFixed(1) + '" font-size="12" fill="#98a39b">' + S.esc(S.price(it, v)) + "</text>";
+      if (opts.axis !== false) g += '<text x="' + (W - PR + 6) + '" y="' + (y + 4).toFixed(1) + '" font-size="' + FS + '" fill="#98a39b">' + S.esc(S.price(it, v)) + "</text>";
     }
     // 시작가 점선
     g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(c[0]).toFixed(1) + '" y2="' + Y(c[0]).toFixed(1) + '" stroke="#b9c3bc" stroke-dasharray="3 4"/>';
@@ -182,7 +188,7 @@
     // 날짜(처음, 가운데, 끝)
     [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i, j) {
       var anchor = j === 0 ? "start" : j === 2 ? "end" : "middle";
-      g += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 6) + '" font-size="12" fill="#98a39b" text-anchor="' + anchor + '">' + S.esc(S.dateTxt(s.dates[i])) + "</text>";
+      g += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 5) + '" font-size="' + FS + '" fill="#98a39b" text-anchor="' + anchor + '">' + S.esc(S.dateTxt(s.dates[i])) + "</text>";
     });
     // 끝 점
     g += '<circle cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(c[n - 1]).toFixed(1) + '" r="4" fill="' + col + '" stroke="#fff" stroke-width="2"/>';
