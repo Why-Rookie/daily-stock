@@ -185,7 +185,7 @@ a { color: inherit; }
 .pk-r { text-align: right; flex: none; }
 .pk-r b { display: block; font-size: 1.3em; font-weight: 800; }
 .pk-r small { color: var(--sub); font-size: .76em; }
-.pk-b { margin-top: .55em; font-size: .92em; color: var(--sub); }
+.pk-b { overflow-wrap: anywhere; margin-top: .55em; font-size: .92em; color: var(--sub); }
 .pk-b b { color: var(--text); }
 .pk-e { margin-top: .4em; font-size: .84em; color: var(--sub); line-height: 1.5; }
 .pk-e .ev li { padding: .4em 0; }
@@ -194,7 +194,7 @@ a { color: inherit; }
 .bt-v { margin: .35em 0 .4em; font-weight: 700; }
 .bt-v.good { color: var(--up); } .bt-v.bad { color: var(--down); } .bt-v.mid { color: var(--sub); }
 .tabs2 { display: flex; gap: .4em; overflow-x: auto; padding-bottom: .2em; }
-.tabs2 button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .5em 1.1em; font-weight: 800; color: var(--sub); }
+.tabs2 button { flex: 1 0 auto; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .5em 1.1em; font-weight: 800; color: var(--sub); }
 .tabs2 button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
 
 /* 모의 투자 */
