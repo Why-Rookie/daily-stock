@@ -93,7 +93,7 @@
   <div class="kpis" id="kpis"></div>
   <div class="grid">
     <section class="card">
-      <h2>전체 종목 <small style="color:var(--mut);font-weight:400">· 제목을 누르면 정렬, 줄을 누르면 오른쪽에 자세히</small></h2>
+      <h2>전체 종목 <small style="color:var(--mut);font-weight:400">· 제목을 누르면 정렬, 줄을 누르면 자세히 보기</small></h2>
       <div class="tw"><table>
         <thead><tr>
           <th data-k="fav">★</th><th data-k="name">종목</th><th data-k="last">가격</th><th data-k="won">원화</th>
@@ -183,7 +183,7 @@
       h.push(["내 평가금액 (원화 환산)", num(won(val), 0) + "원",
         '<span class="' + cls(g) + '">' + (g >= 0 ? "+" : "-") + num(won(Math.abs(g)), 0) + "원 (" + pct((val / cost - 1) * 100) + ")</span> · " + cnt + "종목"]);
     } else {
-      h.push(["내 평가금액", "-", "오른쪽에서 산 가격과 수량을 넣으면 보여요"]);
+      h.push(["내 평가금액", "-", "종목 자세히 보기에서 산 가격과 수량을 넣으면 보여요"]);
     }
     $("kpis").innerHTML = h.map(function (k) { return '<div class="kpi"><div class="l">' + k[0] + '</div><div class="v">' + k[1] + '</div><div class="s">' + k[2] + "</div></div>"; }).join("");
   }
