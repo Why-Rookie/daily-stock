@@ -144,6 +144,9 @@ a { color: inherit; }
 .band-k .know { width: 3px; height: .9em; background: var(--text); }
 .band-k .kmd { width: .65em; height: .65em; border-radius: 50%; border: 2px solid var(--brand-d); background: #fff; }
 .fc-st .stat .k { font-size: .88em; }
+.stats.fc-st { grid-template-columns: 1fr; }
+.stats.fc-st .stat { padding-left: 0; padding-right: 0; border-left: 0; }
+.fc-st .stat .v { white-space: nowrap; }
 .fc-cov { font-size: .86em; color: var(--sub); margin: .6em 0 0; line-height: 1.5; }
 .note { font-size: .8em; color: var(--mute); margin: .7em 0 0; line-height: 1.5; }
 
