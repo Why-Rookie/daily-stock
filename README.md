@@ -45,6 +45,7 @@ PC 를 켜 둘 필요가 없습니다.
 - `기록/모의투자.json`: 모의 투자 기록(자동으로 쌓임, 지우면 처음부터 다시 시작)
 - `종목목록.txt`: 처음 화면에 나올 종목, `종목후보.txt`: 더 고를 수 있는 종목
 - `assets/`: 화면(`index.html` 큰 글씨 화면, `dashboard.html` 대시보드, 함께 쓰는 `core.js`·`core.css`), 아이콘, 앱 정보, sw.js
+- `make_icons.py`: 앱 아이콘(`assets/icon-*.png`)을 다시 그릴 때만 직접 실행합니다(Pillow 필요). 매일 실행에는 쓰이지 않습니다.
 - `.github/workflows/daily.yml`: 자동 실행 설정. 결과는 `gh-pages` 가지에 올라갑니다.
 
 ## 처음 한 번만: 페이지 켜기
