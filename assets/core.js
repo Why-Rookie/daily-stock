@@ -327,6 +327,10 @@
     g += '<g class="cross" style="display:none"><line y1="' + PT + '" y2="' + (H - PB) + '" stroke="#111" stroke-opacity=".45"/><circle r="5" fill="#fff" stroke="' + col + '" stroke-width="2.5"/></g>';
     box.innerHTML = '<div class="chart-in"><svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + S.esc(it.name) + ' 가격 그래프">' + g + "</svg>" + (opts.tip ? '<div class="ctip" hidden></div>' : "") + "</div>";
     var svg = box.querySelector("svg"), cross = svg.querySelector(".cross"), brush = svg.querySelector(".brush"), tip = box.querySelector(".ctip");
+    if (!box._noMenu) {   // 길게 누르기 메뉴, 글자 선택, 끌어서 옮기기를 그래프 안에서만 막아요
+      ["contextmenu", "selectstart", "dragstart"].forEach(function (t) { box.addEventListener(t, function (e) { e.preventDefault(); }); });
+      box._noMenu = true;
+    }
     var out = opts.readout;
     var base = function () {
       if (!out) return;

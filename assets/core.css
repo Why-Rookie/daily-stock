@@ -297,3 +297,6 @@ body:has(.sim-bar:not([hidden])) .toast { bottom: 6.2em; }
 .ct-r i { display: inline-block; width: 1.1em; border-top: 2px solid; }
 .band-n { font-size: .78em; color: var(--mute); margin-top: .35em; }
 .band-n i { display: inline-block; width: .7em; height: .7em; border-radius: 50%; border: 2px solid #000; background: #fff; vertical-align: -.05em; margin-right: .3em; }
+
+/* 그래프를 누르거나 길게 눌러도 글자 선택·복사 메뉴가 뜨지 않게 (그래프 밖 글자는 그대로 선택 가능) */
+.chart, .chart * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
