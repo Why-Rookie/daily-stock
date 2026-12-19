@@ -149,7 +149,7 @@
     var movers = ok.filter(function (it) { return it.big; });
     if (movers.length) {
       h += '<h2 class="sec">🔔 하루에 ' + d.mover_pct + "% 넘게 움직인 종목</h2><div class=\"movers\">" + movers.map(function (it) {
-        return '<a class="mv" href="#/s/' + encodeURIComponent(it.code) + '"><span>' + E(it.name) + '</span><span class="' + S.cls(it.pct) + '">' + S.pct(it.pct, 1) + "</span></a>";
+        return '<a class="mv" href="#/s/' + encodeURIComponent(it.code) + '"><span>' + E(it.name) + '</span><span class="' + S.cls(it.pct) + '">' + S.arrow(it.pct) + " " + S.pct(it.pct, 1) + "</span></a>";
       }).join("") + "</div>";
     }
     if (favs.length) h += '<h2 class="sec">⭐ 즐겨찾기 <small>' + favs.length + "개</small></h2>" + '<div class="card list">' + favs.map(rowHTML).join("") + "</div>";

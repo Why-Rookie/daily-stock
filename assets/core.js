@@ -103,8 +103,9 @@
       if (f === "etf" && x[3] !== "E") continue;
       var nm = x[1].replace(/\s+/g, "").toLowerCase(), cd = x[0].toLowerCase();
       if (cd === q || nm.indexOf(q) === 0) a.push(x); else if (nm.indexOf(q) > 0 || cd.indexOf(q) === 0) b.push(x);
-      if (a.length >= limit) break;
+      if (a.length >= 200) break;
     }
+    a.sort(function (x, y) { var nx = x[1].replace(/\s+/g, "").toLowerCase(), ny = y[1].replace(/\s+/g, "").toLowerCase(); return (nx === q ? 0 : 1) - (ny === q ? 0 : 1) || nx.length - ny.length; });
     return a.concat(b).slice(0, limit || 30);
   };
   S.rowTag = function (x) { return (x[2] === "US" ? "미국" : x[2] === "KQ" ? "코스닥" : "코스피") + (x[3] === "E" ? " · ETF" : "") + " · " + x[0]; };
