@@ -400,15 +400,69 @@
   };
 
   /* ---------- 여러 칸 ---------- */
-  S.statsHTML = function (it) {
-    var rows = [
-      ["1주일", it.w, 1], ["한 달", it.m, 1], ["석 달", it.m3, 1], ["1년", it.y, 1],
-      ["1년 최고", it.hi], ["1년 최저", it.lo], ["한 달 평균", it.ma20], ["석 달 평균", it.ma60]
-    ];
-    return '<div class="stats">' + rows.map(function (r) {
-      var v = r[2] ? '<span class="' + S.cls(r[1]) + '">' + S.pct(r[1]) + "</span>" : S.esc(S.price(it, r[1]));
-      return '<div class="stat"><span class="k">' + r[0] + (r[2] ? " 수익률" : "") + '</span><span class="v num">' + v + "</span></div>";
+  // 오르내림 막대: 가운데에서 오른쪽(빨강)은 오름, 왼쪽(파랑)은 내림
+  S.retBars = function (rows) {
+    var mx = Math.max.apply(null, rows.map(function (r) { return Math.abs(r[1] || 0); }).concat([1]));
+    return '<div class="rb">' + rows.map(function (r) {
+      var v = r[1], w = v == null ? 0 : Math.max(2, Math.abs(v) / mx * 50);
+      return '<div class="rb-r"><span class="rb-k">' + r[0] + '</span><span class="rb-t"><i class="rb-0"></i>' +
+        (v == null ? "" : '<i class="rb-b ' + (v >= 0 ? "up" : "down") + '" style="' + (v >= 0 ? "left:50%" : "right:50%") + ";width:" + w.toFixed(1) + '%"></i>') +
+        '</span><span class="rb-v num ' + S.cls(v) + '">' + (v == null ? "-" : S.arrow(v) + " " + S.pct(Math.abs(v), 1).replace(/^[+−]/, "")) + "</span></div>";
     }).join("") + "</div>";
+  };
+  S.statsHTML = function (it) {
+    var rows = [["1년 최고", it.hi], ["1년 최저", it.lo], ["한 달 평균", it.ma20], ["석 달 평균", it.ma60]];
+    return '<h4 class="ev-t">기간별로 얼마나 올랐나</h4>' + S.retBars([["1주일", it.w], ["한 달", it.m], ["석 달", it.m3], ["1년", it.y]]) +
+      '<div class="stats" style="margin-top:.6em">' + rows.map(function (r) {
+      return '<div class="stat"><span class="k">' + r[0] + '</span><span class="v num">' + S.esc(S.price(it, r[1])) + "</span></div>";
+    }).join("") + "</div>";
+  };
+  // 열 칸 그림: 열 번 중 몇 번
+  S.dots = function (p, cls) {
+    var k = Math.round((p || 0) * 10), h = "";
+    for (var i = 0; i < 10; i++) h += '<i class="' + (i < k ? (cls || "up") : "") + '"></i>';
+    return '<span class="dots" role="img" aria-label="열 번 중 ' + k + '번">' + h + "</span>";
+  };
+  // 동그라미 게이지
+  S.ring = function (p, cls, txt) {
+    var r = 17, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, p || 0));
+    return '<svg class="ring" viewBox="0 0 44 44" width="52" height="52" aria-hidden="true"><circle cx="22" cy="22" r="' + r + '" fill="none" stroke="#e6e6e6" stroke-width="6"/>' +
+      '<circle cx="22" cy="22" r="' + r + '" fill="none" stroke="' + (cls === "down" ? "#1e6fe8" : cls === "ink" ? "#111" : "#e42939") + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (c * v).toFixed(1) + " " + c.toFixed(1) + '" transform="rotate(-90 22 22)"/>' +
+      '<text x="22" y="26.5" text-anchor="middle" font-size="12" font-weight="800" fill="#111">' + S.esc(txt) + "</text></svg>";
+  };
+  // 오른·내린·그대로 비율 막대
+  S.splitBar = function (up, dn, flat) {
+    var t = up + dn + flat || 1;
+    return '<div class="split" aria-hidden="true">' + (up ? '<i class="up" style="flex:' + up + '"></i>' : "") + (flat ? '<i class="fl" style="flex:' + flat + '"></i>' : "") + (dn ? '<i class="down" style="flex:' + dn + '"></i>' : "") + "</div>";
+  };
+  // 크기 막대가 달린 종목 줄 (오늘 오른/내린/많이 움직인 종목 화면)
+  S.moveRows = function (list, href) {
+    var mx = Math.max.apply(null, list.map(function (it) { return Math.abs(it.pct); }).concat([0.5]));
+    return list.map(function (it) {
+      var w = Math.max(3, Math.abs(it.pct) / mx * 100);
+      return '<a class="mrow" href="' + href(it) + '" data-c="' + S.esc(it.code) + '"><div class="mrow-t"><b>' + S.esc(it.name) + '</b><span class="num ' + S.cls(it.pct) + '">' + S.arrow(it.pct) + " " + S.pct(Math.abs(it.pct), 2).replace(/^[+−]/, "") + "</span></div>" +
+        '<div class="mbar"><i class="' + S.cls(it.pct) + '" style="width:' + w.toFixed(1) + '%"></i></div><small>' + S.esc(S.price(it)) + " · " + S.esc(S.tag(it)) + "</small></a>";
+    }).join("");
+  };
+  // 달러 환율
+  S.fxItem = function () {
+    var f = S.data && S.data.fx_hist; if (!f || !f.closes || f.closes.length < 2) return null;
+    var c = f.closes, n = c.length, at = function (k) { return n > k ? (c[n - 1] / c[n - 1 - k] - 1) * 100 : null; };
+    var yr = c.slice(-252);
+    return { code: "KRW=X", name: "달러 환율", cur: "KRW", market: "한국", kind: "", dates: f.dates, closes: c, last: c[n - 1], prev: c[n - 2],
+      pct: (c[n - 1] / c[n - 2] - 1) * 100, w: at(5), m: at(21), m3: at(63), y: n > 240 ? at(Math.min(252, n - 1)) : null,
+      hi: Math.max.apply(null, yr), lo: Math.min.apply(null, yr) };
+  };
+  S.fxWon = function (v) { return comma(v, 1) + "원"; };
+  S.fxHTML = function () {
+    var fx = S.fxItem(); if (!fx) return '<p class="empty-note">환율 기록을 아직 받지 못했어요. 다음 업데이트 뒤에 나와요.</p>';
+    return '<div class="fx-top"><span class="fx-ic">💵</span><div><div class="sub">1달러는 우리 돈으로</div><div class="fx-v num">' + S.fxWon(fx.last) + '</div><div class="' + S.cls(fx.pct) + '">' + S.arrow(fx.pct) + " 전날보다 " + S.pct(Math.abs(fx.pct), 2).replace(/^[+−]/, "") + "</div></div></div>" +
+      '<p class="fx-why">📈 환율이 오르면 같은 미국 주식이라도 원화로 바꾼 값이 커지고, 내리면 작아져요.</p>';
+  };
+  S.fxStats = function () {
+    var fx = S.fxItem(); if (!fx) return "";
+    return '<h4 class="ev-t">기간별로 얼마나 올랐나</h4>' + S.retBars([["1주일", fx.w], ["한 달", fx.m], ["석 달", fx.m3], ["1년", fx.y]]) +
+      '<div class="stats" style="margin-top:.6em"><div class="stat"><span class="k">1년 최고</span><span class="v num">' + S.fxWon(fx.hi) + '</span></div><div class="stat"><span class="k">1년 최저</span><span class="v num">' + S.fxWon(fx.lo) + "</span></div></div>";
   };
   // 1년 중 지금 위치(0~100)
   S.yearPos = function (it) {
@@ -528,6 +582,7 @@
     return '<div class="gr-head"><div><div class="sub">크게 오를 가능성</div><div class="gr-grade ' + S.gradeCls(g.grade) + '">' + S.esc(g.grade) + "</div></div>" +
       '<div class="gr-score"><b class="num">' + g.score + '</b><span>점</span><div class="mute">' + g.of + "개 중 " + g.rank + "위</div></div></div>" +
       '<div class="gauge g-score" aria-hidden="true"><i style="width:' + g.score + '%"></i></div>' +
+      '<div class="g-scale"><span class="' + (g.grade === "낮은 편" ? "on" : "") + '">낮은 편</span><span class="' + (g.grade === "보통" ? "on" : "") + '">보통</span><span class="' + (g.grade === "높은 편" ? "on" : "") + '">높은 편</span></div>' +
       '<h4 class="ev-t">근거</h4>' + S.evHTML(S.growthEvidence(it)) +
       '<p class="note">점수는 1년 흐름, 장기 추세, 실적 성장, 전문가 목표가를 전체 ' + g.of + "개 종목과 비교한 순위를 평균 낸 거예요. 실적과 목표가는 지금 값만 있어 지난 기록으로 시험하지 못했어요. 참고용이고 투자 권유가 아니에요.</p>";
   };
@@ -564,9 +619,10 @@
       h += '<p class="sub pk-why">지난 5년 중 지금과 흐름이 비슷했던 때, ' + days + "일 뒤 오른 비율이 가장 높았던 종목이에요. 3배 ETF처럼 위험이 아주 큰 종목은 뺐어요.</p>";
       h += '<div class="pk-list">' + list.map(function (p, i) {
         var it = S.byCode[p.code]; if (!it) return "";
-        var right = '<div class="pk-r"><b class="up">' + P(p.p_up) + '</b><small>오른 비율</small></div>';
+        var right = '<div class="pk-r pk-ring">' + S.ring(p.p_up, "up", P(p.p_up)) + '<small>오른 비율</small></div>';
         var r = rel(it, p.mid);
         var body = '<div class="pk-b">보통이면 <b>' + S.esc(S.price(it, p.mid)) + '</b> <span class="' + S.cls(r) + '">' + S.pct(r, 1) + "</span> · 두 번 중 한 번 범위 " + S.esc(S.price(it, p.lo50)) + " ~ " + S.esc(S.price(it, p.hi50)) + "</div>" +
+          '<div class="pk-dots">' + S.dots(p.p_up) + '<span>열 번이면 ' + Math.round(p.p_up * 10) + "번꼴로 올랐어요</span></div>" +
           '<div class="pk-e">근거: 비슷한 흐름 ' + comma(p.n, 0) + "번 중 " + Math.round(p.p_up * p.n) + "번 올랐어요. 이 방법이 이 종목에서 지난 2년 오르내림을 맞힌 비율 " + P(p.hit) + " (늘 ‘오른다’고만 했다면 " + P(p.always) + ")</div>";
         return pickRow(it, i + 1, right, body);
       }).join("") + "</div>";
@@ -576,7 +632,7 @@
       h += '<p class="sub pk-why">1년 흐름, 장기 추세, 실적 성장, 전문가 목표가를 합친 ‘크게 오를 가능성’ 점수가 높은 종목이에요. ETF와 3배 ETF는 뺐어요.</p>';
       h += '<div class="pk-list">' + l1.map(function (p, i) {
         var it = S.byCode[p.code]; if (!it) return "";
-        var right = '<div class="pk-r"><b class="up">' + p.score + '점</b><small>' + S.esc(it.g.grade) + "</small></div>";
+        var right = '<div class="pk-r pk-ring">' + S.ring(p.score / 100, "ink", p.score + "점") + '<small>' + S.esc(it.g.grade) + "</small></div>";
         return pickRow(it, i + 1, right, '<div class="pk-e">' + S.evHTML(S.growthEvidence(it), 4) + "</div>");
       }).join("") + "</div>";
       h += btBox((d.bt || {}).y1, 365, "가격으로 만든 점수(1년 흐름+장기 추세)만으로 지난 기록을 시험해 보면 (매달 5종목을 1년)");
@@ -588,7 +644,9 @@
         var s = g[yk], names = g.codes.map(function (c) { return S.byCode[c] ? S.byCode[c].name : c; }).join(", ");
         var first = S.byCode[g.codes[0]];
         var right = '<div class="pk-r"><b class="' + S.cls(s.med) + '">' + S.pct(s.med * 100, 1) + '</b><small>1년에 보통</small></div>';
-        var body = '<div class="pk-b">100만원 → 보통 <b>' + won(s.med_money) + "</b>, 가장 나빴을 때 <b>" + won(s.worst_money) + "</b></div>" +
+        var mm = Math.max(s.med_money, s.worst_money, 1e6);
+        var mbar = function (lab, v) { return '<div class="mm"><span>' + lab + '</span><span class="mm-t"><i class="mm-0" style="left:' + (1e6 / mm * 100).toFixed(1) + '%"></i><i class="mm-b ' + (v >= 1e6 ? "up" : "down") + '" style="width:' + (v / mm * 100).toFixed(1) + '%"></i></span><b class="num">' + won(v) + "</b></div>"; };
+        var body = '<div class="pk-b">100만원을 ' + yrs + '년 넣어 두면</div>' + mbar("보통", s.med_money) + mbar("가장 나쁠 때", s.worst_money) + '<div class="mm-n">세로 선이 처음 넣은 100만원이에요.</div>' +
           '<div class="pk-e">근거: ' + s.since + "년부터 " + comma(s.windows, 0) + "번(달마다) 따져 보니 1년에 가장 나빴을 때 " + S.pct(s.worst * 100, 1) + ", 가장 좋았을 때 " + S.pct(s.best * 100, 1) + ", 손해로 끝난 때 " + P(s.loss) + "." +
           (g.divs ? "" : " 배당은 빼고 셌어요(실제 ETF는 배당만큼 조금 더 좋아요).") + (s.windows < 120 ? " 기록이 짧아서 크게 나빴던 시기를 다 겪지 않은 숫자예요." : "") + " 살 수 있는 종목: " + S.esc(names) + "</div>";
         return '<a class="pk" href="#/s/' + encodeURIComponent(g.codes[0]) + '" data-c="' + S.esc(g.codes[0]) + '"><div class="pk-top"><span class="pk-n">' + (i + 1) + '</span><div class="pk-nm"><b>' + S.esc(g.label) + "</b><small>" + S.esc(names) + "</small></div>" + right + "</div>" + body + "</a>";

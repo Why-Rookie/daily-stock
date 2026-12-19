@@ -345,6 +345,10 @@ def build():
     fx_df, _ = download("KRW=X")
     if not fx_df.empty:
         fx = float(fx_df["Close"].iloc[-1])
+    fx_hist = None
+    if not fx_df.empty:
+        t = fx_df["Close"].astype(float).tail(SERIES_DAYS)
+        fx_hist = {"dates": [int(x.strftime("%y%m%d")) for x in t.index], "closes": [round(float(v), 2) for v in t]}
     print(f"달러 환율: {fx}, 종목 {len(entries)}개")
 
     with ThreadPoolExecutor(WORKERS) as ex:
@@ -380,7 +384,7 @@ def build():
     updated = f"{now.month}월 {now.day}일({WEEKDAY[now.weekday()]}) {ampm} {h12}시 {now.minute}분"
     with open(os.path.join(OUT_DIR, "data.json"), "w", encoding="utf-8") as f:
         json.dump({"updated": updated, "updated_kst": now.isoformat(), "usd_krw": fx,
-                   "mover_pct": MOVER_PCT, "picks": picks, "bt": bt, "long": long, "items": items},
+                   "mover_pct": MOVER_PCT, "fx_hist": fx_hist, "picks": picks, "bt": bt, "long": long, "items": items},
                   f, ensure_ascii=False, separators=(",", ":"))
     with open(os.path.join(OUT_DIR, "status.json"), "w", encoding="utf-8") as f:
         json.dump({"updated_kst": now.isoformat(), "usd_krw": fx, "ok": ok, "total": len(items),
