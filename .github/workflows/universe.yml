@@ -1,0 +1,40 @@
+name: 전체 종목 목록 맞추기
+
+on:
+  schedule:
+    - cron: "0 21 * * 0"      # 한국 시간 매주 월요일 오전 6시
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: universe
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: 전체 종목 목록 받기
+        run: python universe.py
+
+      - name: 목록 저장 (main 가지)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "기록/전체종목.json"
+          if git diff --cached --quiet; then echo "바뀐 목록 없음"; exit 0; fi
+          git commit -q -m "전체 종목 목록 $(TZ=Asia/Seoul date '+%Y-%m-%d')"
+          for i in 1 2 3; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
