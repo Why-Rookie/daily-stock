@@ -19,7 +19,7 @@ def gradient(n, top, bottom):
 def draw_icon(size, scale):
     """scale: 그림이 차지하는 비율(1.0 = 보통, maskable은 더 작게)."""
     n = size * SS
-    base = gradient(256, (88, 204, 132), (24, 128, 70)).resize((n, n), Image.BICUBIC).convert("RGBA")
+    base = gradient(256, (58, 58, 58), (8, 8, 8)).resize((n, n), Image.BICUBIC).convert("RGBA")
     layer = Image.new("RGBA", (n, n), (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
 
@@ -43,7 +43,7 @@ def draw_icon(size, scale):
     r = n * 0.058 * scale
     d.ellipse((ex - r, ey - r, ex + r, ey + r), fill=(255, 255, 255, 255))
     r2 = r * 0.45
-    d.ellipse((ex - r2, ey - r2, ex + r2, ey + r2), fill=(40, 150, 85, 255))
+    d.ellipse((ex - r2, ey - r2, ex + r2, ey + r2), fill=(20, 20, 20, 255))
 
     out = Image.alpha_composite(base, layer).convert("RGB")
     return out.resize((size, size), Image.LANCZOS)

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:          # Actions 화면에서 손으로 돌리기
   push:
     branches: [main]
-    paths: ["종목목록.txt", "종목후보.txt", "build_site.py", "predict.py", "assets/**"]
+    paths: ["종목목록.txt", "종목후보.txt", "build_site.py", "predict.py", "prices_all.py", "assets/**"]
 
 permissions:
   contents: write
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
 
@@ -31,8 +31,23 @@ jobs:
       - name: 필요한 프로그램 설치
         run: pip install -r requirements.txt
 
+      - name: 지난번 전체 종목 가격 가져오기
+        run: |
+          mkdir -p site_prev
+          git fetch -q --depth 1 origin gh-pages && git archive FETCH_HEAD px | tar -x -C site_prev || echo "지난 파일 없음"
+
       - name: 주가 받아 페이지 만들기
         run: python build_site.py
+
+      - name: 전체 상장 종목 가격 받기
+        continue-on-error: true
+        timeout-minutes: 28
+        run: python prices_all.py auto
+
+      - name: 전체 종목 가격을 못 받았으면 지난번 것 쓰기
+        run: |
+          if [ ! -f site/px/meta.json ] && [ -d site_prev/px ]; then rm -rf site/px; cp -r site_prev/px site/; fi
+          if [ ! -f site/all.json ] && [ -f "기록/전체종목.json" ]; then cp "기록/전체종목.json" site/all.json; fi
 
       - name: 페이지 올리기 (gh-pages 가지)
         run: |
