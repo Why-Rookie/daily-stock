@@ -11,7 +11,7 @@
 <script>try { localStorage.setItem("view", "me"); } catch (e) {}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=14">
+<link rel="stylesheet" href="core.css?v=15">
 <style>
   html { font-size: 15px; }
   .appbar .in { gap: .8em; flex-wrap: wrap; }
@@ -58,7 +58,7 @@
   .lg button i { display: inline-block; width: 1.4em; }
   .lg button.on { color: var(--text); border-color: var(--text); }
   .lg button:not(.on) i { opacity: .35; }
-  .lg-h { color: var(--mute); }
+  .lg-h { color: var(--mute); flex-basis: 100%; line-height: 1.45; }
   .lg .zr { margin-left: auto; color: var(--text); border-color: var(--text); }
   .fxb { margin-top: .55em; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; border-radius: 999px; padding: .25em .75em; font-weight: 700; font-size: .85em; }
   .fxb:hover { background: rgba(255,255,255,.22); }
@@ -147,14 +147,14 @@
   <p class="foot" style="margin-top:1.4em">가격은 야후 파이낸스, 뉴스는 구글 뉴스와 야후 파이낸스에서 모아 평일 저녁과 아침에 저절로 바뀌어요. 예상과 추천은 지난 기록을 세어 본 참고 숫자이고, 앞날을 약속하거나 투자를 권하는 것이 아니에요. 종목 목록, 즐겨찾기, 산 가격은 이 기기에만 저장돼요.</p>
 </div>
 
-<script src="core.js?v=14"></script>
+<script src="core.js?v=15"></script>
 <script>
 (function () {
   "use strict";
   var E = S.esc;
   var mode = S.get("dashMode", "my"), filter = "all", query = "";
   var sort = S.get("dashSort", { k: "", d: -1 }), sel = S.get("dashSel", null), per = S.get("dashPer", 126), newsTab = "ko";
-  var kf = "", zoom = null, lines = S.get("dashLines", { ma20: true, ma60: false });
+  var kf = "", zoom = null, lines = S.get("dashLines2", { ma5: true, ma20: true, ma60: false });
   var KF = { up: "오늘 오른 종목", down: "오늘 내린 종목", big: "많이 움직인 종목", mine: "산 가격을 넣은 종목" };
   if ([21, 63, 126, 260].indexOf(per) < 0) per = 126;
   var narrow = function () { return window.matchMedia("(max-width: 1100px)").matches; };
@@ -283,8 +283,7 @@
       '<div class="chg ' + S.cls(it.pct) + '">' + E(S.diff(it)) + " (" + S.pct(it.pct) + ') <span class="mute" style="font-weight:600">· ' + E(it.when) + "</span></div>" +
       (S.inWon(it) ? '<div class="won">약 ' + E(S.inWon(it)) + "</div>" : "") + "</div>";
     h += '<div class="sec"><h3>가격 흐름 <span class="seg" id="per">' + S.PERIODS.map(function (x) { return '<button data-d="' + x[1] + '"' + (x[1] === per ? ' class="on"' : "") + ">" + x[0] + "</button>"; }).join("") + "</span></h3>" +
-      '<div class="lg" id="lg">' + S.LINES.map(function (l) { return '<button data-l="' + l[0] + '" class="' + (lines[l[0]] ? "on" : "") + '" aria-pressed="' + !!lines[l[0]] + '"><i style="border-top:2px ' + (l[4] ? "dashed " : "solid ") + l[3] + '"></i>' + l[1] + "</button>"; }).join("") +
-      '<span class="lg-h">그래프를 왼쪽에서 오른쪽으로 끌면 그 기간만 크게 봐요</span><button class="zr" id="zr" hidden>전체 기간 보기</button></div>' +
+      '<div class="lg" id="lg"></div>' +
       '<div class="chart" id="chart"></div><div class="readout" id="ro"></div>';
     h += '<h3>앞으로 예상 <small>7일 · 한 달</small></h3>' + S.fcHTML(it);
     h += '<div class="two">' + (it.lite ? "" : '<div><h3>크게 오를 가능성</h3>' + S.growthHTML(it) + "</div>") + "<div><h3>숫자로 보기</h3>" + S.rangeHTML(it) + S.statsHTML(it) + "</div></div>";
@@ -299,8 +298,13 @@
     p.innerHTML = h;
     bindPanel(it);
     zoom = null;
+    var legend = function () {
+      document.getElementById("lg").innerHTML = S.linesFor(per).map(function (l) { return '<button data-l="' + l[0] + '" class="' + (lines[l[0]] ? "on" : "") + '" aria-pressed="' + !!lines[l[0]] + '"><i style="border-top:2px ' + (l[4] ? "dashed " : "solid ") + l[3] + '"></i>' + l[1] + "</button>"; }).join("") +
+        '<button class="zr" id="zr"' + (zoom ? "" : " hidden") + '>전체 기간 보기</button>' +
+        '<span class="lg-h">평균선은 그날까지 그 기간 동안의 평균 가격이에요. 가격이 선보다 위면 요즘 평소보다 비싼 거예요. 그래프를 옆으로 끌면 그 기간만 크게 봐요.</span>';
+    };
     var draw = function () {
-      document.getElementById("zr").hidden = !zoom;
+      legend();
       S.chart(document.getElementById("chart"), it, per, { readout: document.getElementById("ro"), fs: 12, tip: true, lines: lines, zoom: zoom,
         onZoom: function (z) { zoom = z; draw(); } });
     };
@@ -313,8 +317,7 @@
     document.getElementById("lg").onclick = function (e) {
       if (e.target.closest("#zr")) { zoom = null; draw(); return; }
       var bt = e.target.closest("button[data-l]"); if (!bt) return;
-      var k = bt.getAttribute("data-l"); lines[k] = !lines[k]; S.set("dashLines", lines);
-      bt.classList.toggle("on", lines[k]); bt.setAttribute("aria-pressed", lines[k]); draw();
+      var k = bt.getAttribute("data-l"); lines[k] = !lines[k]; S.set("dashLines2", lines); draw();
     };
     var nt = document.getElementById("ntabs");
     if (nt) nt.onclick = function (e) {

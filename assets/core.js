@@ -270,7 +270,13 @@
     }
     return out;
   };
-  S.LINES = [["ma20", "한 달 평균선", 20, "#4a4a4a", "5 4"], ["ma60", "석 달 평균선", 60, "#a3a3a3", ""]];
+  // 평균선: 그날까지 지난 며칠 동안의 평균 가격. 그래프 기간보다 긴 평균선은 그 화면에서 빼요
+  S.LINES_ALL = { ma5: ["ma5", "지난 1주일 평균", 5, "#4a4a4a", "2 3"], ma20: ["ma20", "지난 한 달 평균", 20, "#4a4a4a", "5 4"], ma60: ["ma60", "지난 석 달 평균", 60, "#a3a3a3", ""] };
+  S.linesFor = function (days) {
+    var k = days <= 21 ? ["ma5"] : days <= 63 ? ["ma5", "ma20"] : ["ma20", "ma60"];
+    return k.map(function (x) { return S.LINES_ALL[x]; });
+  };
+  S.LINES = [S.LINES_ALL.ma20, S.LINES_ALL.ma60];
   // 넓이 그래프. 기간의 처음 가격보다 높으면 빨강, 낮으면 파랑.
   // opts: fs, readout(아래 글), tip(떠 있는 설명), lines(평균선 켜짐 {ma20:true}), zoom([시작,끝] 칸), onZoom(fn)
   S.chart = function (box, it, days, opts) {
@@ -283,7 +289,7 @@
     if (opts.zoom && opts.zoom[1] - opts.zoom[0] >= 2) { z0 = Math.max(0, opts.zoom[0]); z1 = Math.min(z1, opts.zoom[1]); }
     var dates = s.dates.slice(z0, z1 + 1), c = s.closes.slice(z0, z1 + 1), n = c.length;
     if (n < 2) { box.innerHTML = '<p class="empty-note">그래프를 그릴 자료가 부족해요.</p>'; return; }
-    var lines = (opts.lines ? S.LINES.filter(function (l) { return opts.lines[l[0]]; }) : []).map(function (l) {
+    var lines = (opts.lines ? S.linesFor(days).filter(function (l) { return opts.lines[l[0]]; }) : []).map(function (l) {
       return { k: l[0], name: l[1], col: l[3], dash: l[4], v: S.ma(it, l[2]).slice(N0 + z0, N0 + z1 + 1) };
     });
     var all = c.filter(function (v) { return v != null; });
@@ -318,9 +324,11 @@
       poly(l.v).forEach(function (seg) { g += '<polyline fill="none" stroke="' + l.col + '" stroke-width="1.6"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : "") + ' stroke-linejoin="round" points="' + seg.join(" ") + '"/>'; });
     });
     g += '<polyline fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" points="' + pts + '"/>';
+    var y0 = S.ymd(dates[0]).y, y1 = S.ymd(dates[n - 1]).y, cross2 = y0 !== y1;
     [0, Math.floor((n - 1) / 2), n - 1].forEach(function (i, j) {
-      var anchor = j === 0 ? "start" : j === 2 ? "end" : "middle";
-      g += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 5) + '" font-size="' + FS + '" fill="#6b6b6b" text-anchor="' + anchor + '">' + S.esc(S.dateTxt(dates[i])) + "</text>";
+      var anchor = j === 0 ? "start" : j === 2 ? "end" : "middle", t = S.ymd(dates[i]);
+      var lab = !cross2 ? S.dateTxt(dates[i]) : j === 2 ? t.y + "년 " + t.m + "월 " + t.d + "일" : t.y + "년 " + t.m + "월";
+      g += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 5) + '" font-size="' + FS + '" fill="#6b6b6b" text-anchor="' + anchor + '">' + S.esc(lab) + "</text>";
     });
     g += '<circle cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(last).toFixed(1) + '" r="4" fill="' + col + '" stroke="#fff" stroke-width="2"/>';
     g += '<rect class="brush" y="' + PT + '" height="' + (H - PT - PB) + '" fill="#111" fill-opacity=".08" stroke="#111" stroke-opacity=".35" style="display:none"/>';
@@ -335,7 +343,7 @@
     var base = function () {
       if (!out) return;
       var ch = (last / first - 1) * 100;
-      out.innerHTML = S.esc(S.dateTxt(dates[0])) + "부터 " + (z1 < s.closes.length - 1 ? S.esc(S.dateTxt(dates[n - 1])) + "까지 " : "지금까지 ") + '<b class="' + S.cls(ch) + '">' + S.arrow(ch) + " " + S.pct(ch) + "</b>" +
+      out.innerHTML = S.esc(S.dateTxt(dates[0], cross2)) + "부터 " + (z1 < s.closes.length - 1 ? S.esc(S.dateTxt(dates[n - 1], cross2)) + "까지 " : "지금까지 ") + '<b class="' + S.cls(ch) + '">' + S.arrow(ch) + " " + S.pct(ch) + "</b>" +
         ' <span class="mute">· 가장 높을 때 ' + S.esc(S.price(it, Math.max.apply(null, c))) + " · 가장 낮을 때 " + S.esc(S.price(it, Math.min.apply(null, c))) + "</span>";
     };
     base();
@@ -365,7 +373,7 @@
         var h = '<div class="ct-v num">' + S.esc(S.price(it, c[i])) + "</div>" +
           '<div class="ct-d">' + S.esc(S.dateTxt(dates[i], true)) + "</div>" +
           '<div class="ct-r"><span>그날</span><b class="' + S.cls(dd) + '">' + (dd == null ? "-" : S.arrow(dd) + " " + S.pct(dd)) + "</b></div>" +
-          '<div class="ct-r"><span>' + S.esc(S.dateTxt(dates[0])) + " 대비</span><b class=\"" + S.cls(ch) + '">' + S.arrow(ch) + " " + S.pct(ch) + "</b></div>";
+          '<div class="ct-r"><span>' + S.esc(S.dateTxt(dates[0], cross2)) + " 대비</span><b class=\"" + S.cls(ch) + '">' + S.arrow(ch) + " " + S.pct(ch) + "</b></div>";
         lines.forEach(function (l) { h += '<div class="ct-r"><span><i style="border-color:' + l.col + (l.dash ? ";border-top-style:dashed" : "") + '"></i>' + l.name + "</span><b>" + (l.v[i] == null ? "-" : S.esc(S.price(it, l.v[i]))) + "</b></div>"; });
         tip.innerHTML = h; tip.hidden = false;
         var tw = tip.offsetWidth || 160, left = q.px + 14;
@@ -505,14 +513,14 @@
     return '<div class="band2" aria-hidden="true"><span class="now-t ' + al + '" style="left:' + x(it.last) + '">지금 ' + S.esc(S.price(it)) + "</span>" +
       '<div class="band"><i class="b80" style="left:' + x(f.lo80) + ";width:" + w(f.lo80, f.hi80) + '"></i>' +
       '<i class="b50" style="left:' + x(f.lo50) + ";width:" + w(f.lo50, f.hi50) + '"></i>' +
-      '<i class="now" style="left:' + x(it.last) + '"></i><i class="md" style="left:' + x(f.mid) + '"></i></div><div class="band-n"><i></i>보통이면 · 진한 칸은 두 번 중 한 번, 옅은 칸은 열 번 중 여덟 번 범위</div></div>';
+      '<i class="now" style="left:' + x(it.last) + '"></i><i class="md" style="left:' + x(f.mid) + '"></i></div><div class="band-n"><span><i></i>보통이면</span><span><b class="k50"></b>좁은 범위</span><span><b class="k80"></b>넓은 범위</span></div></div>';
   };
-  function fcBlock(it, f, label) {
+  function fcBlock(it, f, label, when) {
     var p = Math.round(f.p_up * 100), r = rel(it, f.mid);
-    var row = function (cls, name, lo, hi, cov) {
-      return '<div class="fr"><div class="fr-k"><i class="' + cls + '"></i><b>' + name + "</b>" +
-        (cov != null ? "<small>지난 2년 실제로 들어온 때 " + P(cov) + "</small>" : "") + "</div>" +
-        '<div class="fr-v num">' + S.esc(S.price(it, lo)) + "<span>~</span>" + S.esc(S.price(it, hi)) + "</div></div>";
+    var row = function (cls, name, k, lo, hi, cov) {
+      return '<div class="fr"><div class="fr-top"><span class="fr-k"><i class="' + cls + '"></i><b>' + name + '</b></span><span class="fr-v num">' + S.esc(S.price(it, lo)) + "<span>~</span>" + S.esc(S.price(it, hi)) + "</span></div>" +
+        '<div class="fr-s">' + S.dots(k / 10, "ink") + "<span>지금과 비슷했던 과거 10번 중 <b>" + k + "번</b>은 " + when + " 가격이 이 사이였어요.</span></div>" +
+        (cov != null ? '<div class="fr-c">지난 2년 동안 실제로 이 사이에 들어온 때 <b>' + P(cov) + "</b></div>" : "") + "</div>";
     };
     return '<div class="fc-box">' +
       '<div class="fc-h">' + label + "</div>" +
@@ -522,8 +530,8 @@
       '<div class="fc-row fc-mid"><span class="fc-k">보통이면</span><span class="fc-m num">' + S.esc(S.price(it, f.mid)) + ' <em class="' + S.cls(r) + '">' + S.pct(r, 1) + "</em></span></div>" +
       S.bandHTML(it, f) +
       '<div class="fr-list">' +
-      row("k50", "두 번 중 한 번", f.lo50, f.hi50, f.cov50) +
-      row("k80", "열 번 중 여덟 번", f.lo80, f.hi80, f.cov80) +
+      row("k50", "좁은 범위", 5, f.lo50, f.hi50, f.cov50) +
+      row("k80", "넓은 범위", 8, f.lo80, f.hi80, f.cov80) +
       "</div></div>";
   }
   S.fcHTML = function (it) {
@@ -532,12 +540,12 @@
     if (!f || (!f.d7 && !f.d30)) return '<p class="empty-note">자료가 아직 부족해서 예상을 내지 못했어요.</p>';
     var n = (f.d30 || f.d7).n;
     var h = '<p class="fc-why">' + S.esc(f.state_words) + " 지난 5년 중 지금과 비슷했던 " + comma(n, 0) + "번을 골라, 그 뒤 가격이 어떻게 됐는지 세어 봤어요.</p>";
-    h += '<div class="fc-two">' + (f.d7 ? fcBlock(it, f.d7, "7일 뒤 (다음 주)") : "") + (f.d30 ? fcBlock(it, f.d30, "한 달 뒤") : "") + "</div>";
+    h += '<div class="fc-two">' + (f.d7 ? fcBlock(it, f.d7, "7일 뒤 (다음 주)", "7일 뒤") : "") + (f.d30 ? fcBlock(it, f.d30, "한 달 뒤", "한 달 뒤") : "") + "</div>";
     var d = f.d30 || f.d7;
     if (d.hit_rate != null) h += '<div class="fc-hit"><b>오르내림을 맞힌 비율</b> (지난 2년)<div class="fc-hit-g">' +
       (f.d7 ? '<span>7일 <b>' + P(f.d7.hit_rate) + "</b></span>" : "") + (f.d30 ? '<span>한 달 <b>' + P(f.d30.hit_rate) + "</b></span>" : "") + "</div>" +
       '<div class="fc-hit-s">늘 ‘오른다’고만 했다면 7일 ' + P(f.d7 && f.d7.always_up_rate) + ", 한 달 " + P(f.d30 && f.d30.always_up_rate) + "였어요.</div></div>";
-    h += '<p class="note">범위를 더 좁히면 맞는 비율이 그만큼 떨어져서, 실제로 들어온 비율을 함께 보여 드려요. 참고용이고 앞날을 약속하지 않아요.</p>';
+    h += '<p class="note">범위를 좁게 잡을수록 빗나가는 때가 많아져서, 실제로 들어온 비율을 함께 보여 드려요. 참고용이고 앞날을 약속하지 않아요.</p>';
     return h;
   };
 
@@ -621,7 +629,7 @@
         var it = S.byCode[p.code]; if (!it) return "";
         var right = '<div class="pk-r pk-ring">' + S.ring(p.p_up, "up", P(p.p_up)) + '<small>오른 비율</small></div>';
         var r = rel(it, p.mid);
-        var body = '<div class="pk-b">보통이면 <b>' + S.esc(S.price(it, p.mid)) + '</b> <span class="' + S.cls(r) + '">' + S.pct(r, 1) + "</span> · 두 번 중 한 번 범위 " + S.esc(S.price(it, p.lo50)) + " ~ " + S.esc(S.price(it, p.hi50)) + "</div>" +
+        var body = '<div class="pk-b">보통이면 <b>' + S.esc(S.price(it, p.mid)) + '</b> <span class="' + S.cls(r) + '">' + S.pct(r, 1) + "</span> · 좁은 범위(과거 10번 중 5번) " + S.esc(S.price(it, p.lo50)) + " ~ " + S.esc(S.price(it, p.hi50)) + "</div>" +
           '<div class="pk-dots">' + S.dots(p.p_up) + '<span>열 번이면 ' + Math.round(p.p_up * 10) + "번꼴로 올랐어요</span></div>" +
           '<div class="pk-e">근거: 비슷한 흐름 ' + comma(p.n, 0) + "번 중 " + Math.round(p.p_up * p.n) + "번 올랐어요. 이 방법이 이 종목에서 지난 2년 오르내림을 맞힌 비율 " + P(p.hit) + " (늘 ‘오른다’고만 했다면 " + P(p.always) + ")</div>";
         return pickRow(it, i + 1, right, body);
@@ -676,7 +684,7 @@
     else L.push(["good", "비슷한 흐름일 때 " + days + "일 뒤 오른 비율 " + P(p.p_up) + "로 높은 편이었어요.", "이 날은 자세한 근거를 적기 전이라 오른 비율만 남아 있어요. 다음 기록부터는 근거를 함께 적어요."]);
     if (p.mid != null) {
       var w = where(to, p.lo50, p.hi50);
-      L.push(["mid", "그때 예상은 보통 " + S.price(it, p.mid) + "(" + S.pct((p.mid / p.price - 1) * 100, 1) + ")이고, 두 번 중 한 번은 " + S.price(it, p.lo50) + " ~ " + S.price(it, p.hi50) + " 사이로 봤어요.",
+      L.push(["mid", "그때 예상은 보통 " + S.price(it, p.mid) + "(" + S.pct((p.mid / p.price - 1) * 100, 1) + ")이고, 좁은 범위(비슷했던 과거 10번 중 5번)는 " + S.price(it, p.lo50) + " ~ " + S.price(it, p.hi50) + " 사이로 봤어요.",
         w ? (e.done ? "채점 때" : "지금") + " 가격 " + S.price(it, to) + "은 이 범위 " + w + "에 있어요." : ""]);
     }
     if (p.hit != null) {
