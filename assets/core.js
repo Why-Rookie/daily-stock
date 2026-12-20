@@ -271,7 +271,7 @@
     return out;
   };
   // 평균선: 그날까지 지난 며칠 동안의 평균 가격. 그래프 기간보다 긴 평균선은 그 화면에서 빼요
-  S.LINES_ALL = { ma5: ["ma5", "지난 1주일 평균", 5, "#4a4a4a", "2 3"], ma20: ["ma20", "지난 한 달 평균", 20, "#4a4a4a", "5 4"], ma60: ["ma60", "지난 석 달 평균", 60, "#a3a3a3", ""] };
+  S.LINES_ALL = { ma5: ["ma5", "1주일 평균선", 5, "#4a4a4a", "2 3"], ma20: ["ma20", "한 달 평균선", 20, "#4a4a4a", "5 4"], ma60: ["ma60", "석 달 평균선", 60, "#a3a3a3", ""] };
   S.linesFor = function (days) {
     var k = days <= 21 ? ["ma5"] : days <= 63 ? ["ma5", "ma20"] : ["ma20", "ma60"];
     return k.map(function (x) { return S.LINES_ALL[x]; });
@@ -290,7 +290,7 @@
     var dates = s.dates.slice(z0, z1 + 1), c = s.closes.slice(z0, z1 + 1), n = c.length;
     if (n < 2) { box.innerHTML = '<p class="empty-note">그래프를 그릴 자료가 부족해요.</p>'; return; }
     var lines = (opts.lines ? S.linesFor(days).filter(function (l) { return opts.lines[l[0]]; }) : []).map(function (l) {
-      return { k: l[0], name: l[1], col: l[3], dash: l[4], v: S.ma(it, l[2]).slice(N0 + z0, N0 + z1 + 1) };
+      return { k: l[0], name: l[1], len: l[2], col: l[3], dash: l[4], v: S.ma(it, l[2]).slice(N0 + z0, N0 + z1 + 1) };
     });
     var all = c.filter(function (v) { return v != null; });
     lines.forEach(function (l) { l.v.forEach(function (v) { if (v != null) all.push(v); }); });
@@ -331,10 +331,12 @@
       g += '<text x="' + X(i).toFixed(1) + '" y="' + (H - 5) + '" font-size="' + FS + '" fill="#6b6b6b" text-anchor="' + anchor + '">' + S.esc(lab) + "</text>";
     });
     g += '<circle cx="' + X(n - 1).toFixed(1) + '" cy="' + Y(last).toFixed(1) + '" r="4" fill="' + col + '" stroke="#fff" stroke-width="2"/>';
+    g += '<rect class="win" y="' + PT + '" height="' + (H - PT - PB) + '" fill="#111" fill-opacity=".06" style="display:none"/>';
     g += '<rect class="brush" y="' + PT + '" height="' + (H - PT - PB) + '" fill="#111" fill-opacity=".08" stroke="#111" stroke-opacity=".35" style="display:none"/>';
     g += '<g class="cross" style="display:none"><line y1="' + PT + '" y2="' + (H - PB) + '" stroke="#111" stroke-opacity=".45"/><circle r="5" fill="#fff" stroke="' + col + '" stroke-width="2.5"/></g>';
     box.innerHTML = '<div class="chart-in"><svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + S.esc(it.name) + ' 가격 그래프">' + g + "</svg>" + (opts.tip ? '<div class="ctip" hidden></div>' : "") + "</div>";
-    var svg = box.querySelector("svg"), cross = svg.querySelector(".cross"), brush = svg.querySelector(".brush"), tip = box.querySelector(".ctip");
+    var svg = box.querySelector("svg"), cross = svg.querySelector(".cross"), brush = svg.querySelector(".brush"), win = svg.querySelector(".win"), tip = box.querySelector(".ctip");
+    var ad = it.dates || [], gi = function (i) { return N0 + z0 + i; };   // 전체 자료에서 몇 번째 날인지
     if (!box._noMenu) {   // 길게 누르기 메뉴, 글자 선택, 끌어서 옮기기를 그래프 안에서만 막아요
       ["contextmenu", "selectstart", "dragstart"].forEach(function (t) { box.addEventListener(t, function (e) { e.preventDefault(); }); });
       box._noMenu = true;
@@ -366,6 +368,10 @@
       cross.style.display = "";
       cross.querySelector("line").setAttribute("x1", X(i)); cross.querySelector("line").setAttribute("x2", X(i));
       cross.querySelector("circle").setAttribute("cx", X(i)); cross.querySelector("circle").setAttribute("cy", Y(c[i]));
+      if (lines.length && win) {   // 가장 짧은 평균선이 어느 날들을 평균 냈는지 옅게 칠해 보여요
+        var L0 = lines[0], a0 = Math.max(0, i - L0.len + 1);
+        win.style.display = ""; win.setAttribute("x", X(a0)); win.setAttribute("width", Math.max(1, X(i) - X(a0)));
+      }
       var ch = (c[i] / first - 1) * 100;
       if (out) out.innerHTML = "<b>" + S.esc(S.dateTxt(dates[i], true)) + "</b> " + S.esc(S.price(it, c[i])) + ' <span class="' + S.cls(ch) + '">(' + S.arrow(ch) + " " + S.pct(ch) + ")</span>";
       if (tip) {
@@ -374,14 +380,19 @@
           '<div class="ct-d">' + S.esc(S.dateTxt(dates[i], true)) + "</div>" +
           '<div class="ct-r"><span>그날</span><b class="' + S.cls(dd) + '">' + (dd == null ? "-" : S.arrow(dd) + " " + S.pct(dd)) + "</b></div>" +
           '<div class="ct-r"><span>' + S.esc(S.dateTxt(dates[0], cross2)) + " 대비</span><b class=\"" + S.cls(ch) + '">' + S.arrow(ch) + " " + S.pct(ch) + "</b></div>";
-        lines.forEach(function (l) { h += '<div class="ct-r"><span><i style="border-color:' + l.col + (l.dash ? ";border-top-style:dashed" : "") + '"></i>' + l.name + "</span><b>" + (l.v[i] == null ? "-" : S.esc(S.price(it, l.v[i]))) + "</b></div>"; });
+        lines.forEach(function (l) {
+          var e = gi(i), b0 = e - l.len + 1;
+          var span = b0 >= 0 && ad[b0] ? S.dateTxt(ad[b0]) + "~" + S.dateTxt(ad[e]) + " 평균" : "";
+          h += '<div class="ct-r"><span><i style="border-color:' + l.col + (l.dash ? ";border-top-style:dashed" : "") + '"></i>' + l.name + "</span><b>" + (l.v[i] == null ? "-" : S.esc(S.price(it, l.v[i]))) + "</b></div>" +
+            (span ? '<div class="ct-s">' + S.esc(span) + "</div>" : "");
+        });
         tip.innerHTML = h; tip.hidden = false;
         var tw = tip.offsetWidth || 160, left = q.px + 14;
         if (left + tw > q.r.width) left = q.px - tw - 14;
         tip.style.left = Math.max(0, left) + "px";
       }
     };
-    var hide = function () { cross.style.display = "none"; if (tip) tip.hidden = true; if (!drag) base(); };
+    var hide = function () { cross.style.display = "none"; if (win) win.style.display = "none"; if (tip) tip.hidden = true; if (!drag) base(); };
     svg.addEventListener("pointermove", show);
     svg.addEventListener("pointerdown", function (ev) {
       if (opts.onZoom && ev.pointerType === "mouse") { var q = idx(ev); if (q) { drag = q.i; svg.setPointerCapture && svg.setPointerCapture(ev.pointerId); } }

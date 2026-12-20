@@ -350,3 +350,4 @@ body:has(.sim-bar:not([hidden])) .toast { bottom: 6.2em; }
 .fx-ic { font-size: 2.2em; line-height: 1; }
 .fx-v { font-size: 1.8em; font-weight: 800; letter-spacing: -.02em; }
 .fx-why { color: var(--sub); margin: .8em 0 0; line-height: 1.55; font-size: .92em; }
+.ct-s { font-size: .82em; color: var(--mute); text-align: right; margin-top: -.1em; }
