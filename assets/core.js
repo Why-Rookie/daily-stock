@@ -272,6 +272,24 @@
   };
   // 평균선: 그날까지 지난 며칠 동안의 평균 가격. 그래프 기간보다 긴 평균선은 그 화면에서 빼요
   S.LINES_ALL = { ma5: ["ma5", "1주일 평균선", 5, "#4a4a4a", "2 3"], ma20: ["ma20", "한 달 평균선", 20, "#4a4a4a", "5 4"], ma60: ["ma60", "석 달 평균선", 60, "#a3a3a3", ""] };
+  // 평균선 읽는 법: 그림 먼저, 글은 접어 두기
+  S.maHelp = function (it, days) {
+    var ls = S.linesFor(days), c = it.closes || [], last = it.last != null ? it.last : c[c.length - 1];
+    var chips = ls.map(function (l) {
+      var m = S.ma(it, l[2]), v = m[m.length - 1]; if (v == null || !last) return "";
+      var r = (last / v - 1) * 100, up = r >= 0;
+      return '<span class="ma-chip ' + (up ? "up" : "down") + '">지금 ' + S.esc(l[1].replace(" 평균선", " 평균")) + "보다 <b>" + (up ? "▲" : "▼") + " " + Math.abs(r).toFixed(0) + "% " + (up ? "위" : "아래") + "</b> · " + (up ? "비싼 편" : "싼 편") + "</span>";
+    }).join("");
+    var pic = '<svg class="ma-pic" viewBox="0 0 220 64" aria-hidden="true">' +
+      '<path d="M6 46 C40 44 70 40 110 34 S180 26 214 22" fill="none" stroke="#9a9a9a" stroke-width="2.5" stroke-dasharray="6 4"/>' +
+      '<path d="M6 50 C30 54 50 30 80 28 S120 8 150 12 S190 20 214 6" fill="none" stroke="#111" stroke-width="2.5"/>' +
+      '<text x="150" y="8" font-size="11" font-weight="800" fill="#e42939">▲ 위 = 비싼 편</text>' +
+      '<text x="10" y="62" font-size="11" font-weight="800" fill="#1e6fe8">▼ 아래 = 싼 편</text></svg>';
+    return '<div class="ma-help"><div class="ma-row">' + pic + '<div class="ma-key"><div><i class="ln"></i>가격</div><div><i class="ln dash"></i>평균선</div></div></div>' +
+      (chips ? '<div class="ma-chips">' + chips + "</div>" : "") +
+      '<details class="ma-more"><summary>평균선이 뭔가요?</summary><p>그날까지 ' + ls.map(function (l) { return l[1].replace(" 평균선", ""); }).join("·") +
+      " 가격을 평균 낸 값을 날마다 이은 선이에요. 그래프를 누르면 평균에 쓴 날들이 옅게 칠해져요.</p></details></div>";
+  };
   S.linesFor = function (days) {
     var k = days <= 21 ? ["ma5"] : days <= 63 ? ["ma5", "ma20"] : ["ma20", "ma60"];
     return k.map(function (x) { return S.LINES_ALL[x]; });
@@ -499,8 +517,43 @@
     if (!list.length) return '<p class="empty-note">최근 2주 동안 모인 뉴스가 없어요.</p>';
     return '<ul class="news">' + list.map(function (n) {
       var meta = [n.s, S.timeAgo(n.d)].filter(Boolean).map(S.esc).join(" · ");
+      if (n.tk) {   // 해외 기사: 한국어로 옮긴 제목·요약을 먼저, 원문은 아래 단추로
+        var tr = "https://translate.google.com/translate?sl=en&tl=ko&u=" + encodeURIComponent(n.u);
+        return '<li class="nx"><div class="t">' + S.esc(n.tk) + "</div>" + (n.sk ? '<div class="sk">' + S.esc(n.sk) + "</div>" : "") +
+          '<div class="m">' + meta + ' · 자동 번역</div><div class="nx-a"><a href="' + S.esc(tr) + '" target="_blank" rel="noopener noreferrer">🌐 기사 번역해서 읽기</a>' +
+          '<a href="' + S.esc(n.u) + '" target="_blank" rel="noopener noreferrer">원문 보기 ›</a></div>' +
+          '<details class="nx-o"><summary>영어 제목 보기</summary><div>' + S.esc(n.t) + "</div></details></li>";
+      }
       return '<li><a href="' + S.esc(n.u) + '" target="_blank" rel="noopener noreferrer"><div class="t">' + S.esc(n.t) + '</div><div class="m">' + meta + "</div></a></li>";
     }).join("") + "</ul>";
+  };
+  /* ---------- 언제 받은 가격인지 ---------- */
+  S.syncInfo = function () {
+    var d = S.data || {}, t = Date.parse(d.updated_kst || ""); if (isNaN(t)) return null;
+    var now = Date.now(), min = Math.round((now - t) / 60000);
+    var ago = min < 60 ? Math.max(1, min) + "분 전" : min < 1440 ? Math.round(min / 60) + "시간 전" : Math.round(min / 1440) + "일 전";
+    // 장 마감 가격이 나오는 때 (한국 시간): 평일 오후 4시 국내, 화~토 오전 6시 미국. 30분쯤 뒤에 받아 와요.
+    var K = 9 * 3600e3, k0 = new Date(now + K); k0.setUTCHours(0, 0, 0, 0);
+    var slots = [];
+    for (var i = -8; i <= 8; i++) {
+      var day = new Date(k0.getTime() + i * 864e5), w = day.getUTCDay(), base = day.getTime() - K;
+      if (w >= 2 && w <= 6) slots.push({ t: base + 6 * 3600e3, nm: "미국 장 마감 뒤", h: "아침 7시쯤", i: i, w: w });
+      if (w >= 1 && w <= 5) slots.push({ t: base + 16 * 3600e3, nm: "국내 장 마감 뒤", h: "오후 4시 반쯤", i: i, w: w });
+    }
+    slots.sort(function (x, y) { return x.t - y.t; });
+    var past = slots.filter(function (x) { return x.t <= now; }).pop(), fut = slots.filter(function (x) { return x.t > now; })[0];
+    var dayNm = function (x) { return x.i === 0 ? "오늘" : x.i === 1 ? "내일" : ["일", "월", "화", "수", "목", "금", "토"][x.w] + "요일"; };
+    var next = dayNm(fut) + " " + fut.h + " (" + fut.nm + ")", stale = false;
+    if (past && t < past.t) {   // 마지막 장 마감 가격을 아직 못 받음
+      if (now - past.t < 4 * 3600e3) next = "곧 받아 와요 (" + past.nm.replace(" 뒤", "") + " 가격)";
+      else stale = true;
+    }
+    return { when: d.updated, ago: ago, next: next, stale: stale };
+  };
+  S.syncHTML = function (cls) {
+    var s2 = S.syncInfo(); if (!s2) return "";
+    return '<div class="sync ' + (cls || "") + (s2.stale ? " stale" : "") + '"><span class="sync-i">' + (s2.stale ? "⚠️" : "🔄") + "</span><div><b>" + S.esc(s2.when) + "에 받은 가격</b> <span>(" + S.esc(s2.ago) + ")</span>" +
+      '<small>' + (s2.stale ? "업데이트가 늦어지고 있어요. 조금 뒤 다시 열어 보세요. · " : "") + "다음 업데이트: " + S.esc(s2.next) + "</small></div></div>";
   };
   S.mineHTML = function (it) {
     var m = S.mine(it); if (!m) return "";
@@ -526,6 +579,16 @@
       '<i class="b50" style="left:' + x(f.lo50) + ";width:" + w(f.lo50, f.hi50) + '"></i>' +
       '<i class="now" style="left:' + x(it.last) + '"></i><i class="md" style="left:' + x(f.mid) + '"></i></div><div class="band-n"><span><i></i>보통이면</span><span><b class="k50"></b>좁은 범위</span><span><b class="k80"></b>넓은 범위</span></div></div>';
   };
+  function fcWhy(it, f, when) {
+    var up = f.n_up != null ? f.n_up : Math.round(f.p_up * f.n), dn = f.n - up;
+    return '<details class="fc-d"><summary>📋 ' + when + " 예상의 근거 보기</summary>" +
+      '<div class="fcd"><div class="fcd-s"><b>1</b><div><b>비슷했던 때 고르기</b><p>지난 5년에서 지금처럼 <em>' + S.esc((it.fc || {}).state_words || "") + "</em>를 " + comma(f.n, 0) + "번 찾았어요.</p></div></div>" +
+      '<div class="fcd-s"><b>2</b><div><b>그 뒤 어떻게 됐는지 세기</b><p>' + comma(f.n, 0) + "번 중 " + when + " 오른 때 <span class=\"up\">" + comma(up, 0) + "번</span>, 내린 때 <span class=\"down\">" + comma(dn, 0) + "번</span>.</p>" + S.splitBar(up, dn, 0) + "</div></div>" +
+      '<div class="fcd-s"><b>3</b><div><b>가격 범위 정하기</b><p>그때 움직인 크기를 요즘 이 종목이 흔들리는 크기에 맞춰, 가운데(보통이면)와 좁은·넓은 범위를 잡았어요.</p></div></div>' +
+      (f.hit_rate != null ? '<div class="fcd-s"><b>4</b><div><b>지난 2년으로 시험</b><p>이 방법을 지난 2년 ' + comma(f.tries || 0, 0) + "번 그대로 써 봤더니 오르내림을 맞힌 때 <b>" + P(f.hit_rate) + "</b>. 늘 ‘오른다’고만 했다면 " + P(f.always_up_rate) + "였어요." +
+        (f.hit_rate - f.always_up_rate < 0.02 ? " 그래서 이 종목에선 오를 확률을 가볍게 보세요." : "") + "</p></div></div>" : "") +
+      '<p class="ev-s">출처: 야후 파이낸스 5년 종가로 직접 계산.</p></div></details>';
+  }
   function fcBlock(it, f, label, when) {
     var p = Math.round(f.p_up * 100), r = rel(it, f.mid);
     var row = function (cls, name, k, lo, hi, cov) {
@@ -543,7 +606,7 @@
       '<div class="fr-list">' +
       row("k50", "좁은 범위", 5, f.lo50, f.hi50, f.cov50) +
       row("k80", "넓은 범위", 8, f.lo80, f.hi80, f.cov80) +
-      "</div></div>";
+      "</div>" + fcWhy(it, f, when) + "</div>";
   }
   S.fcHTML = function (it) {
     var f = it.fc;
@@ -565,34 +628,105 @@
     var g = it.g || {}, r = g.ranks || {}, ev = [];
     var top = function (x) { return x == null ? "" : x >= 0.5 ? " · 전체 중 상위 " + Math.max(1, Math.round((1 - x) * 100)) + "%" : " · 전체 중 하위 " + Math.max(1, Math.round(x * 100)) + "%"; };
     var mark = function (x) { return x == null ? "mid" : x >= 0.6 ? "good" : x <= 0.4 ? "bad" : "mid"; };
-    if (g.mom != null) ev.push({ k: "1년 흐름", v: S.pct(g.mom * 100, 1), c: S.cls(g.mom), m: mark(r.mom),
+    if (g.mom != null) ev.push({ key: "mom", k: "1년 흐름", v: S.pct(g.mom * 100, 1), c: S.cls(g.mom), m: mark(r.mom),
       w: "최근 한 달을 뺀 지난 1년 수익률" + top(r.mom) + ". 꾸준히 오른 종목이 그 뒤로도 더 오른 경우가 많다는 연구가 있어요." });
-    if (g.ma200 != null) ev.push({ k: "장기 추세", v: (g.ma200 >= 0 ? "200일 평균보다 " + S.pct(g.ma200 * 100, 1) + " 위" : "200일 평균보다 " + S.pct(Math.abs(g.ma200) * 100, 1).replace(/^[+−]/, "") + " 아래"),
+    if (g.ma200 != null) ev.push({ key: "ma200", k: "장기 추세", v: (g.ma200 >= 0 ? "200일 평균보다 " + S.pct(g.ma200 * 100, 1) + " 위" : "200일 평균보다 " + S.pct(Math.abs(g.ma200) * 100, 1).replace(/^[+−]/, "") + " 아래"),
       c: S.cls(g.ma200), m: g.ma200 >= 0 ? "good" : "bad", w: g.ma200 >= 0 ? "길게 보면 오르는 흐름 위에 있어요." : "길게 보면 내리는 흐름이에요." });
     if (g.rev_g != null || g.earn_g != null) {
       var parts = [];
       if (g.rev_g != null) parts.push("매출 " + S.pct(g.rev_g * 100, 0));
       if (g.earn_g != null) parts.push("이익 " + S.pct(g.earn_g * 100, 0));
-      ev.push({ k: "실적 성장", v: parts.join(", "), c: S.cls((g.rev_g || 0) + (g.earn_g || 0)), m: mark(r.fin),
+      ev.push({ key: "fin", k: "실적 성장", v: parts.join(", "), c: S.cls((g.rev_g || 0) + (g.earn_g || 0)), m: mark(r.fin),
         w: "최근 분기를 1년 전 같은 분기와 비교했어요" + top(r.fin) + ". 자료: 야후 파이낸스" });
     }
-    if (g.upside != null) ev.push({ k: "전문가 목표가", v: S.price(it, g.target) + " (" + S.pct(g.upside * 100, 0) + ")", c: S.cls(g.upside), m: g.upside_out ? "mid" : mark(r.upside),
+    if (g.upside != null) ev.push({ key: "upside", k: "전문가 목표가", v: S.price(it, g.target) + " (" + S.pct(g.upside * 100, 0) + ")", c: S.cls(g.upside), m: g.upside_out ? "mid" : mark(r.upside),
       w: "증권사 분석가 " + g.n_an + "명의 평균 목표가" + (g.rec ? ", 의견은 ‘" + g.rec + "’" : "") + (g.upside_out ? ". 지금 가격과 너무 동떨어져 있어서 점수에는 넣지 않았어요" : top(r.upside)) + ". 목표가는 자주 빗나가요." });
-    if (g.p_big != null) ev.push({ k: "한 달에 10% 넘게 오른 적", v: P(g.p_big), c: "", m: g.p_big > g.base_big + 0.02 ? "good" : g.p_big < g.base_big - 0.02 ? "bad" : "mid",
+    if (g.p_big != null) ev.push({ key: "big", k: "한 달에 10% 넘게 오른 적", v: P(g.p_big), c: "", m: g.p_big > g.base_big + 0.02 ? "good" : g.p_big < g.base_big - 0.02 ? "bad" : "mid",
       w: "지금과 흐름이 비슷했을 때 기준이에요. 이 종목 평소에는 " + P(g.base_big) + "였어요." });
     if (g.mdd != null) {
       var big = g.vol > 0.5 ? "큰 편" : g.vol > 0.28 ? "보통" : "작은 편";
-      ev.push({ k: "위험(흔들림)", v: big, c: "", m: g.vol > 0.5 ? "bad" : g.vol > 0.28 ? "mid" : "good",
+      ev.push({ key: "risk", k: "위험(흔들림)", v: big, c: "", m: g.vol > 0.5 ? "bad" : g.vol > 0.28 ? "mid" : "good",
         w: "지난 1년 가장 높을 때에서 가장 많이 떨어진 폭 " + S.pct(g.mdd * 100, 0) + ". 크게 오를 수 있는 종목은 크게 떨어질 수도 있어요." });
     }
+    ev.forEach(function (e) { try { e.d = S.evDetails(it, e.key); } catch (x) { e.d = ""; } });
     return ev;
   };
-  S.evHTML = function (ev, max) {
+  S.evHTML = function (ev, max, noDetail) {
     if (max) ev = ev.slice(0, max);
     var ic = { good: "▲", bad: "▼", mid: "•" };
     return '<ul class="ev">' + ev.map(function (e) {
-      return '<li class="' + e.m + '"><span class="ev-i">' + ic[e.m] + '</span><div><div class="ev-k">' + S.esc(e.k) + ' <b class="' + e.c + '">' + S.esc(e.v) + '</b></div><div class="ev-w">' + S.esc(e.w) + "</div></div></li>";
+      var head = '<span class="ev-i">' + ic[e.m] + '</span><div class="ev-c"><div class="ev-k">' + S.esc(e.k) + ' <b class="' + e.c + '">' + S.esc(e.v) + '</b></div><div class="ev-w">' + S.esc(e.w) + "</div></div>";
+      if (e.d && !noDetail) return '<li class="' + e.m + ' evd"><details><summary>' + head + '<span class="ev-more">근거 보기</span></summary><div class="ev-d">' + e.d + "</div></details></li>";
+      return '<li class="' + e.m + '">' + head + "</li>";
     }).join("") + "</ul>";
+  };
+  // 근거 그림 도우미
+  function pctBar(x, label) {   // 117개 중 위치(0~1)
+    if (x == null) return "";
+    var p = Math.round(x * 100);
+    return '<div class="pb"><div class="pb-t"><i style="left:' + p + '%"></i></div><div class="pb-l"><span>낮은 쪽</span><span>' + S.esc(label || "") + '</span><span>높은 쪽</span></div></div>';
+  }
+  function kv(rows) { return '<div class="kv">' + rows.filter(Boolean).map(function (r) { return "<span>" + r[0] + '</span><b class="num ' + (r[2] || "") + '">' + r[1] + "</b>"; }).join("") + "</div>"; }
+  function idx(it, back) { var n = (it.closes || []).length; return n > back ? n - 1 - back : -1; }
+  function miniLine(it, from, extra) {   // 작은 그래프: 가격(검정)과 다른 선(회색 점선)
+    var c = it.closes.slice(from), n = c.length; if (n < 2) return "";
+    var all = c.concat(extra ? extra.slice(from).filter(function (v) { return v != null; }) : []);
+    var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all), W = 300, H = 70;
+    var P2 = function (arr) { return arr.map(function (v, i) { return v == null ? null : (4 + (W - 8) * i / (n - 1)).toFixed(1) + "," + (4 + (H - 8) * (hi - v) / (hi - lo || 1)).toFixed(1); }).filter(Boolean).join(" "); };
+    return '<svg class="mini" viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      (extra ? '<polyline fill="none" stroke="#9a9a9a" stroke-width="1.6" stroke-dasharray="4 3" points="' + P2(extra.slice(from)) + '"/>' : "") +
+      '<polyline fill="none" stroke="#111" stroke-width="1.8" points="' + P2(c) + '"/></svg>';
+  }
+  S.evDetails = function (it, key) {
+    var g = it.g || {}, r = g.ranks || {}, c = it.closes || [], d = it.dates || [], n = c.length, of = g.of || "";
+    var dt = function (i) { return i >= 0 && d[i] ? S.dateTxt(d[i], true) : "-"; };
+    if (key === "mom") {
+      var a = idx(it, 252), b = idx(it, 21);
+      return '<p>1년 전 가격과 한 달 전 가격을 견줘요. 바로 지난 한 달은 일부러 빼요(짧게 튄 값을 덜 타게).</p>' +
+        kv([["1년 전 (" + dt(a) + ")", a >= 0 ? S.price(it, c[a]) : "-"], ["한 달 전 (" + dt(b) + ")", b >= 0 ? S.price(it, c[b]) : "-"], ["그 사이 변화", S.pct(g.mom * 100, 1), S.cls(g.mom)]]) +
+        (a >= 0 ? miniLine(it, a) : "") + pctBar(r.mom, of + "개 종목 중 위치") +
+        '<p class="ev-s">출처: 야후 파이낸스 종가. 참고: 지난 1년 동안 많이 오른 종목이 다음 몇 달도 더 오르는 경향(모멘텀)이 여러 연구에서 보였어요. 늘 그런 건 아니에요.</p>';
+    }
+    if (key === "ma200") {
+      var m = n >= 200 ? c.slice(-200).reduce(function (x, y) { return x + y; }, 0) / 200 : null;
+      return '<p>지금 가격을 지난 200일(약 10개월) 평균 가격과 견줘요. 평균보다 위면 길게 보면 오르는 흐름이에요.</p>' +
+        kv([["지금 가격", S.price(it, it.last)], ["200일 평균", m == null ? "-" : S.price(it, m)], ["차이", S.pct(g.ma200 * 100, 1), S.cls(g.ma200)]]) +
+        (n >= 200 ? miniLine(it, Math.max(0, n - 200), S.ma(it, 200).map(function (v, i) { return v == null && i >= n - 200 ? null : v; })) + '<div class="mini-k"><i class="ln"></i>가격 <i class="ln dash"></i>200일 평균선</div>' : "") +
+        pctBar(r.ma200, of + "개 종목 중 위치") + '<p class="ev-s">출처: 야후 파이낸스 종가로 직접 계산.</p>';
+    }
+    if (key === "fin") {
+      return '<p>가장 최근 분기의 매출과 이익을 1년 전 같은 분기와 견줘요.' + (g.mrq ? " 최근 분기: " + S.esc(g.mrq.slice(0, 4) + "년 " + (+g.mrq.slice(5, 7))) + "월에 끝난 분기." : "") + "</p>" +
+        kv([g.rev_g != null ? ["매출이 늘어난 정도", S.pct(g.rev_g * 100, 0), S.cls(g.rev_g)] : null, g.earn_g != null ? ["이익이 늘어난 정도", S.pct(g.earn_g * 100, 0), S.cls(g.earn_g)] : null]) +
+        S.retBars([g.rev_g != null ? ["매출", Math.max(-100, Math.min(300, g.rev_g * 100))] : null, g.earn_g != null ? ["이익", Math.max(-100, Math.min(300, g.earn_g * 100))] : null].filter(Boolean)) +
+        pctBar(r.fin, of + "개 종목 중 위치") + '<p class="ev-s">출처: 야후 파이낸스 기업 정보(회사가 낸 실적 발표 기준). 한 분기 숫자라 크게 흔들릴 수 있어요.</p>';
+    }
+    if (key === "upside") {
+      var lo = g.t_lo, hi = g.t_hi, tg = g.target, last = it.last, h = "";
+      if (lo != null && hi != null && hi > lo) {
+        var mn = Math.min(lo, last), mx = Math.max(hi, last), X = function (v) { return ((v - mn) / (mx - mn) * 100).toFixed(1) + "%"; };
+        h = '<div class="tgt"><div class="tgt-t"><i class="rg" style="left:' + X(lo) + ";width:" + ((hi - lo) / (mx - mn) * 100).toFixed(1) + '%"></i><i class="mean" style="left:' + X(tg) + '"></i><i class="now" style="left:' + X(last) + '"></i></div>' +
+          '<div class="tgt-l"><span>가장 낮은 목표 ' + S.esc(S.price(it, lo)) + "</span><span>가장 높은 목표 " + S.esc(S.price(it, hi)) + '</span></div><div class="mini-k"><i class="dot now"></i>지금 가격 <i class="dot mean"></i>평균 목표가</div></div>';
+      }
+      return '<p>증권사 분석가들이 1년 안쪽으로 내다본 목표 가격의 평균이에요.</p>' +
+        kv([["분석가 수", g.n_an + "명"], ["의견", g.rec || "-"], ["평균 목표가", S.price(it, tg)], ["지금보다", S.pct(g.upside * 100, 0), S.cls(g.upside)]]) + h +
+        pctBar(g.upside_out ? null : r.upside, of + "개 종목 중 위치") + '<p class="ev-s">출처: 야후 파이낸스 분석가 의견 모음. 목표가는 자주 빗나가고, 오른 뒤에야 따라 올리는 일도 많아요.</p>';
+    }
+    if (key === "big") {
+      var f = (it.fc || {}).d30 || {}, k = f.n ? Math.round(g.p_big * f.n) : null;
+      return '<p>지난 5년 중 지금과 흐름이 비슷했던 날들 뒤로, 한 달 안에 10% 넘게 오른 적이 얼마나 있었는지 셌어요.</p>' +
+        kv([["비슷했던 때", f.n ? f.n + "번" : "-"], ["그중 10% 넘게 오른 때", k != null ? k + "번" : "-"], ["비율", P(g.p_big)], ["이 종목 평소 비율", P(g.base_big)]]) +
+        '<div class="cmp"><div><span>지금과 비슷할 때</span>' + S.dots(g.p_big, "up") + "</div><div><span>평소</span>" + S.dots(g.base_big, "ink") + "</div></div>" +
+        '<p class="ev-s">출처: 야후 파이낸스 5년 종가로 직접 계산. 점 하나가 열 번 중 한 번이에요.</p>';
+    }
+    if (key === "risk") {
+      var y = c.slice(-252), off = n - y.length, pk = 0, best = 0, pi = 0, ti = 0;
+      for (var i = 0; i < y.length; i++) { if (y[i] > y[pk]) pk = i; var dd = y[i] / y[pk] - 1; if (dd < best) { best = dd; pi = pk; ti = i; } }
+      var daily = g.vol != null ? g.vol / Math.sqrt(252) * 100 : null;
+      return '<p>지난 1년 동안 얼마나 크게 흔들렸는지 봐요.</p>' +
+        kv([["가장 높았던 때", dt(off + pi) + " " + S.price(it, y[pi])], ["그 뒤 가장 낮았던 때", dt(off + ti) + " " + S.price(it, y[ti])], ["가장 크게 떨어진 폭", S.pct(best * 100, 0), "down"], ["하루에 보통 움직이는 폭", daily == null ? "-" : "±" + daily.toFixed(1) + "%"]]) +
+        miniLine(it, off) + '<p class="ev-s">출처: 야후 파이낸스 종가로 직접 계산. 하루 ±2%보다 크면 흔들림이 큰 편이에요.</p>';
+    }
+    return "";
   };
   S.gradeCls = function (g) { return g === "높은 편" ? "up" : g === "낮은 편" ? "down" : "flat"; };
   S.growthHTML = function (it) {

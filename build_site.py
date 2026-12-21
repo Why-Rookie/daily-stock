@@ -44,6 +44,7 @@ OUT_DIR = os.path.join(HERE, "site")
 PERIOD = "5y"             # 예상 계산에 쓸 기간
 MOVER_PCT = 3             # 하루에 이만큼(%) 넘게 움직이면 "많이 움직임" 표시
 SIM_FILE = os.path.join(HERE, "기록", "모의투자.json")  # 모의 투자 기록(저장소에 남음)
+TR_FILE = os.path.join(HERE, "기록", "번역.json")      # 해외 기사 번역 저장(같은 기사를 다시 번역하지 않게)
 SERIES_DAYS = 260         # 화면 그래프용으로 넘길 날 수(약 1년)
 NEWS_KO = 10              # 종목마다 모을 국내 뉴스 수
 NEWS_EN = 6               # 종목마다 모을 해외(영어) 뉴스 수
@@ -226,13 +227,69 @@ def yahoo_news(symbol, limit=NEWS_EN):
         link = ((c.get("canonicalUrl") or {}).get("url") or (c.get("clickThroughUrl") or {}).get("url")
                 or c.get("link") or "")
         src = (c.get("provider") or {}).get("displayName") or c.get("publisher") or ""
+        summ = re.sub(r"\s+", " ", (c.get("summary") or c.get("description") or "")).strip()[:400]
         when = c.get("pubDate") or c.get("displayTime")
         if not when and c.get("providerPublishTime"):
             when = datetime.fromtimestamp(int(c["providerPublishTime"]), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         if title and str(link).startswith("https://"):
-            out.append({"t": title, "s": src, "u": link, "d": when})
+            out.append({"t": title, "s": src, "u": link, "d": when, "sm": summ})
     out.sort(key=lambda x: x["d"] or "", reverse=True)
-    return out[:limit]
+    out = out[:limit]
+    for n in out:   # 한국어로 옮긴 제목·요약(못 옮기면 영어 그대로 보여 줌)
+        tr = translate(n["u"], n["t"], n["sm"])
+        if tr:
+            n["tk"], n["sk"] = tr
+    return out
+
+
+# ------------------------------------------------------------
+# 해외 기사 번역 (구글 번역, 같은 기사는 저장해 둔 번역을 다시 씀)
+# ------------------------------------------------------------
+TR_CACHE = {}
+TR_NEW = {}
+
+
+def load_tr():
+    global TR_CACHE
+    try:
+        with open(TR_FILE, encoding="utf-8") as f:
+            TR_CACHE = json.load(f)
+    except Exception:
+        TR_CACHE = {}
+
+
+def save_tr(keep_urls):
+    # 지금 화면에 나오는 기사 번역만 남겨 파일이 커지지 않게 해요
+    merged = {**TR_CACHE, **TR_NEW}
+    out = {u: v for u, v in merged.items() if u in keep_urls}
+    os.makedirs(os.path.dirname(TR_FILE), exist_ok=True)
+    with open(TR_FILE, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
+
+
+def gtrans(text):
+    url = "https://translate.googleapis.com/translate_a/single?" + urllib.parse.urlencode(
+        {"client": "gtx", "sl": "en", "tl": "ko", "dt": "t", "q": text})
+    for n in range(2):
+        try:
+            data = json.loads(http_get(url, timeout=15))
+            return "".join(seg[0] for seg in data[0] if seg and seg[0]).strip()
+        except Exception:
+            time.sleep(1.5 * (n + 1))
+    return None
+
+
+def translate(url, title, summ):
+    if url in TR_CACHE:
+        return TR_CACHE[url]
+    if url in TR_NEW:
+        return TR_NEW[url]
+    tk = gtrans(title)
+    if not tk:
+        return None
+    sk = gtrans(summ) if summ else ""
+    TR_NEW[url] = [tk, sk or ""]
+    return TR_NEW[url]
 
 
 # ------------------------------------------------------------
@@ -341,6 +398,7 @@ def build():
     shutil.copytree(os.path.join(HERE, "assets"), OUT_DIR)
 
     entries = read_list()
+    load_tr()
     fx = None
     fx_df, _ = download("KRW=X")
     if not fx_df.empty:
@@ -390,6 +448,10 @@ def build():
         json.dump({"updated_kst": now.isoformat(), "usd_krw": fx, "ok": ok, "total": len(items),
                    "failed": [it["code"] for it in items if it.get("error")], "items": status},
                   f, ensure_ascii=False, indent=1)
+    save_tr({n["u"] for it in items for n in (it.get("news_en") or [])})
+    tr_ok = sum(1 for it in items for n in (it.get("news_en") or []) if n.get("tk"))
+    tr_all = sum(len(it.get("news_en") or []) for it in items)
+    print(f"해외 기사 번역: {tr_ok}/{tr_all}개 (새로 번역 {len(TR_NEW)}개)")
     open(os.path.join(OUT_DIR, ".nojekyll"), "w").close()
     print(f"\n완료: {ok}/{len(items)}개 종목, {updated}")
 

@@ -17,7 +17,7 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=16">
+<link rel="stylesheet" href="core.css?v=17">
 <style>
   html { font-size: 19px; }
   html.bigger { font-size: 23px; }
@@ -110,7 +110,7 @@
 <header class="appbar"><div class="in" id="bar"></div></header>
 <main class="wrap" id="app"><p class="loading">가격을 불러오는 중이에요…</p></main>
 
-<script src="core.js?v=16"></script>
+<script src="core.js?v=17"></script>
 <script>
 (function () {
   "use strict";
@@ -153,7 +153,7 @@
     var nDn = ok.filter(function (it) { return S.cls(it.pct) === "down"; }).length;
     var d = S.data, h = "";
     var movers = ok.filter(function (it) { return it.big; }), fx = S.fxItem();
-    h += '<div class="hero"><div class="l">' + E(d.updated) + " 기준</div>" +
+    h += S.syncHTML() + '<div class="hero"><div class="l">오늘의 주가</div>' +
       '<div class="v">내 종목 ' + list.length + "개</div>" +
       '<div class="hero-sp">' + S.splitBar(nUp, nDn, ok.length - nUp - nDn) + '<div class="hero-sl"><span>▲ 오름 ' + nUp + "</span><span>▼ 내림 " + nDn + "</span></div></div></div>";
     h += '<div class="info4">' +
@@ -194,7 +194,7 @@
       h += '<div class="big num">' + E(S.price(it)) + "</div>" +
         '<div class="chg ' + S.cls(it.pct) + '">전날보다 ' + E(S.diff(it)) + " (" + S.pct(it.pct) + ")</div>" +
         (S.inWon(it) ? '<div class="won">우리 돈 약 ' + E(S.inWon(it)) + "</div>" : "") +
-        '<div class="mute" style="font-size:.85em;margin-top:.3em">' + E(it.when) + " 가격</div>" +
+        '<div class="mute" style="font-size:.85em;margin-top:.3em">' + E(it.when) + " 가격</div>" + S.syncHTML("sm") +
         (S.canSpeak ? '<button class="btn block listen" id="sayOne">🔊 소리로 듣기</button>' : "") + "</div>";
       h += '<div class="card"><div class="card-h"><h2>가격 흐름</h2></div><div class="card-b">' +
         '<div class="seg-wrap"><div class="seg" id="per">' + S.PERIODS.map(function (p) { return '<button data-d="' + p[1] + '"' + (p[1] === detailDays ? ' class="on"' : "") + ">" + p[0] + "</button>"; }).join("") + "</div></div>" +
@@ -210,7 +210,7 @@
         '<div class="stats" id="mine" style="margin-top:.5em"></div></div></div>';
       h += '<a class="btn block soft" href="#/sim/buy/' + encodeURIComponent(code) + '" style="margin-top:.85em">🧪 이 종목 모의로 사 보기</a>';
       if (!it.lite) h += '<div class="card"><div class="card-h"><h2>관련 뉴스</h2><span class="sub" style="font-size:.85em">누르면 기사가 열려요</span></div><div class="card-b">' + S.newsHTML(it.news) +
-        ((it.news_en || []).length ? '<details class="more"><summary>해외 뉴스(영어) ' + it.news_en.length + "개 보기 ›</summary>" + S.newsHTML(it.news_en) + "</details>" : "") + "</div></div>";
+        ((it.news_en || []).length ? '<details class="more"><summary>해외 뉴스(번역) ' + it.news_en.length + "개 보기 ›</summary>" + S.newsHTML(it.news_en) + "</details>" : "") + "</div></div>";
     }
     h += inL ? '<button class="btn block danger" id="listBtn" style="margin-top:1em">내 목록에서 빼기</button>'
              : '<button class="btn block pri" id="listBtn" style="margin-top:1em">＋ 내 목록에 더하기</button>';

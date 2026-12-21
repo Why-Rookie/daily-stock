@@ -104,7 +104,7 @@ def write(market, got):
 def main():
     want = (sys.argv[1] if len(sys.argv) > 1 else "auto").lower()
     if want == "auto":
-        want = "us" if datetime.now(KST).hour < 12 else "kr"
+        want = "us" if datetime.now(KST).hour < 15 else "kr"
     if not os.path.exists(UNI):
         print("전체 종목 목록이 아직 없어요.")
         return

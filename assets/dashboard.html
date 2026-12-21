@@ -11,7 +11,7 @@
 <script>try { localStorage.setItem("view", "me"); } catch (e) {}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=16">
+<link rel="stylesheet" href="core.css?v=17">
 <style>
   html { font-size: 15px; }
   .appbar .in { gap: .8em; flex-wrap: wrap; }
@@ -58,9 +58,6 @@
   .lg button i { display: inline-block; width: 1.4em; }
   .lg button.on { color: var(--text); border-color: var(--text); }
   .lg button:not(.on) i { opacity: .35; }
-  .lg-h { color: var(--sub); flex-basis: 100%; line-height: 1.55; background: var(--brand-ll); border-radius: 10px; padding: .55em .75em; }
-  .lg-h b { color: var(--text); } .lg-h > b:first-child { margin-right: .35em; }
-  .lg-x { display: block; color: var(--mute); margin-top: .2em; }
   .lg .zr { margin-left: auto; color: var(--text); border-color: var(--text); }
   .fxb { margin-top: .55em; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; border-radius: 999px; padding: .25em .75em; font-weight: 700; font-size: .85em; }
   .fxb:hover { background: rgba(255,255,255,.22); }
@@ -149,7 +146,7 @@
   <p class="foot" style="margin-top:1.4em">가격은 야후 파이낸스, 뉴스는 구글 뉴스와 야후 파이낸스에서 모아 평일 저녁과 아침에 저절로 바뀌어요. 예상과 추천은 지난 기록을 세어 본 참고 숫자이고, 앞날을 약속하거나 투자를 권하는 것이 아니에요. 종목 목록, 즐겨찾기, 산 가격은 이 기기에만 저장돼요.</p>
 </div>
 
-<script src="core.js?v=16"></script>
+<script src="core.js?v=17"></script>
 <script>
 (function () {
   "use strict";
@@ -212,7 +209,7 @@
     list.forEach(function (it) { var m = S.mine(it); if (m && m.valueW != null) { tot += m.valueW; cost += m.valueW - m.gainW; nb++; } });
     var big = list.filter(function (it) { return it.big; });
     var fx = S.fxItem(), fl = list.length - up - dn;
-    var h = '<div class="hero kpi kpi-go" data-kf="all" title="내 종목 모두 보기"><div class="l">' + E(d.updated) + ' 기준</div><div class="v">📋 내 종목 ' + list.length + '개</div>' +
+    var h = '<div class="hero kpi kpi-go" data-kf="all" title="내 종목 모두 보기">' + S.syncHTML("in-hero") + '<div class="v">📋 내 종목 ' + list.length + '개</div>' +
       '<div class="s">' + (S.all ? "고를 수 있는 종목 " + S.comma(S.items.length + S.all.length, 0) + "개" : "자세히 보는 종목 " + S.items.length + "개, 전체 상장 종목도 찾을 수 있어요") + "</div>" +
       '<button class="fxb" data-fx="1" title="달러 환율 자세히">💵 1달러 ' + (d.usd_krw ? S.comma(d.usd_krw, 1) + "원" : "-") + (fx ? ' <span>' + S.arrow(fx.pct) + " " + S.pct(Math.abs(fx.pct), 2).replace(/^[+−]/, "") + "</span>" : "") + " ›</button></div>";
     h += '<div class="card kpi"><div class="l">오늘 오른 종목 / 내린 종목</div><div class="v"><button class="kd up" data-kf="up" title="오른 종목만 보기">▲ ' + up + '</button> <span class="mute">/</span> <button class="kd down" data-kf="down" title="내린 종목만 보기">▼ ' + dn + '</button></div>' +
@@ -295,7 +292,7 @@
     var nk = (it.news || []).length, ne = (it.news_en || []).length;
     if (newsTab === "en" && !ne) newsTab = "ko";
     if (it.lite) h += "</div>"; else h += '<h3>관련 뉴스 <small>누르면 원래 기사가 새 창에 열려요</small></h3>' +
-      '<div class="tabs" id="ntabs"><button data-t="ko"' + (newsTab === "ko" ? ' class="on"' : "") + ">국내 " + nk + "</button>" + (ne ? '<button data-t="en"' + (newsTab === "en" ? ' class="on"' : "") + ">해외(영어) " + ne + "</button>" : "") + "</div>" +
+      '<div class="tabs" id="ntabs"><button data-t="ko"' + (newsTab === "ko" ? ' class="on"' : "") + ">국내 " + nk + "</button>" + (ne ? '<button data-t="en"' + (newsTab === "en" ? ' class="on"' : "") + ">해외(번역) " + ne + "</button>" : "") + "</div>" +
       '<div id="nlist">' + S.newsHTML(newsTab === "en" ? it.news_en : it.news) + "</div></div>";
     p.innerHTML = h;
     bindPanel(it);
@@ -303,9 +300,7 @@
     var legend = function () {
       document.getElementById("lg").innerHTML = S.linesFor(per).map(function (l) { return '<button data-l="' + l[0] + '" class="' + (lines[l[0]] ? "on" : "") + '" aria-pressed="' + !!lines[l[0]] + '"><i style="border-top:2px ' + (l[4] ? "dashed " : "solid ") + l[3] + '"></i>' + l[1] + "</button>"; }).join("") +
         '<button class="zr" id="zr"' + (zoom ? "" : " hidden") + '>전체 기간 보기</button>' +
-        '<div class="lg-h"><b>평균선 읽는 법</b> 선 위의 점 하나는 <b>그날부터 거슬러 올라간 ' + S.linesFor(per).map(function (l) { return l[1].replace(" 평균선", ""); }).join("·") + '</b> 동안의 평균 가격이에요. ' +
-        '이 계산을 날마다 새로 해서 이은 선이라 그래프 처음부터 끝까지 이어져요. 기간이 긴 평균선일수록 더 천천히, 부드럽게 움직여요. 가격이 평균선보다 위면 요즘 평소보다 비싼 거예요.' +
-        '<span class="lg-x">그래프에 손을 올리면 그날 평균에 쓴 날들이 옅게 칠해져요. 옆으로 끌면 그 기간만 크게 봐요.</span></div>';
+        S.maHelp(it, per);
     };
     var draw = function () {
       legend();

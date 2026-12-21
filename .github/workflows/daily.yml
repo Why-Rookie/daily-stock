@@ -1,13 +1,16 @@
 name: 주가 페이지 새로 만들기
 
 on:
+  # GitHub 예약 실행은 몇 시간씩 늦는 일이 잦아서, 장 마감 뒤 30분마다 걸어 두고
+  # 이미 그 장 가격을 받았으면 should_run.py 가 바로 건너뜁니다.
   schedule:
-    - cron: "40 9 * * 1-5"    # 한국 시간 평일 오후 6시 40분 (국내 장 마감 뒤)
-    - cron: "40 22 * * 1-5"   # 한국 시간 화~토 오전 7시 40분 (미국 장 마감 뒤)
+    - cron: "10,40 7-14 * * 1-5"   # 한국 시간 평일 오후 4시 10분 ~ 밤 11시 40분 (국내 장 마감 뒤)
+    - cron: "10,40 21-23 * * 1-5"  # 한국 시간 화~토 오전 6시 10분 ~ 8시 40분 (미국 장 마감 뒤)
+    - cron: "10,40 0-3 * * 2-6"    # 한국 시간 화~토 오전 9시 10분 ~ 12시 40분 (늦어질 때 한 번 더)
   workflow_dispatch:          # Actions 화면에서 손으로 돌리기
   push:
     branches: [main]
-    paths: ["종목목록.txt", "종목후보.txt", "build_site.py", "predict.py", "prices_all.py", "assets/**"]
+    paths: ["종목목록.txt", "종목후보.txt", "build_site.py", "predict.py", "prices_all.py", "should_run.py", "assets/**"]
 
 permissions:
   contents: write
@@ -23,33 +26,46 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: 이번 장 가격을 이미 받았는지 보기
+        id: g
+        env:
+          EVENT: ${{ github.event_name }}
+        run: python3 should_run.py
+
       - uses: actions/setup-python@v6
+        if: steps.g.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
 
       - name: 필요한 프로그램 설치
+        if: steps.g.outputs.run == 'true'
         run: pip install -r requirements.txt
 
       - name: 지난번 전체 종목 가격 가져오기
+        if: steps.g.outputs.run == 'true'
         run: |
           mkdir -p site_prev
           git fetch -q --depth 1 origin gh-pages && git archive FETCH_HEAD px | tar -x -C site_prev || echo "지난 파일 없음"
 
       - name: 주가 받아 페이지 만들기
+        if: steps.g.outputs.run == 'true'
         run: python build_site.py
 
       - name: 전체 상장 종목 가격 받기
+        if: steps.g.outputs.run == 'true'
         continue-on-error: true
         timeout-minutes: 28
         run: python prices_all.py auto
 
       - name: 전체 종목 가격을 못 받았으면 지난번 것 쓰기
+        if: steps.g.outputs.run == 'true'
         run: |
           if [ ! -f site/px/meta.json ] && [ -d site_prev/px ]; then rm -rf site/px; cp -r site_prev/px site/; fi
           if [ ! -f site/all.json ] && [ -f "기록/전체종목.json" ]; then cp "기록/전체종목.json" site/all.json; fi
 
       - name: 페이지 올리기 (gh-pages 가지)
+        if: steps.g.outputs.run == 'true'
         run: |
           cd site
           git init -q -b gh-pages
@@ -60,10 +76,11 @@ jobs:
           git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
 
       - name: 모의 투자 기록 저장 (main 가지)
+        if: steps.g.outputs.run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "기록/모의투자.json"
+          git add "기록/모의투자.json" "기록/번역.json"
           if git diff --cached --quiet; then echo "바뀐 기록 없음"; exit 0; fi
           git commit -q -m "모의 투자 기록 $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')"
           for i in 1 2 3; do

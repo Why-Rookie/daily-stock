@@ -26,6 +26,7 @@ import os
 from datetime import date, datetime, timedelta
 
 import numpy as np
+from datetime import timezone
 import pandas as pd
 
 MIN_SAME = 40          # 비슷한 날이 이보다 적으면 전체 날로 계산
@@ -173,10 +174,13 @@ def info_factors(info, last):
             return None
     out = {"rev_g": num("revenueGrowth"), "earn_g": num("earningsGrowth"),
            "target": num("targetMeanPrice"), "n_an": int(num("numberOfAnalystOpinions") or 0),
-           "rec": REC_KO.get(str(info.get("recommendationKey") or "none").lower(), "")}
+           "rec": REC_KO.get(str(info.get("recommendationKey") or "none").lower(), ""),
+           "t_hi": num("targetHighPrice"), "t_lo": num("targetLowPrice")}
+    mrq = num("mostRecentQuarter")
+    out["mrq"] = datetime.fromtimestamp(mrq, timezone.utc).strftime("%Y-%m-%d") if mrq else None
     out["upside"] = (out["target"] / last - 1) if (out["target"] and last and out["n_an"] >= 3) else None
     if out["upside"] is None:
-        out["target"] = None
+        out["target"] = out["t_hi"] = out["t_lo"] = None
     # 목표가가 지금 가격의 3배를 넘으면 오래된 값이거나 소수 의견일 수 있어 점수에서 뺍니다(화면에는 보여 줌)
     out["upside_out"] = bool(out["upside"] is not None and out["upside"] > UPSIDE_MAX)
     return out
