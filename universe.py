@@ -119,7 +119,7 @@ KO_FILE = os.path.join(HERE, "기록", "미국한글이름.json")
 # 이름을 옮기기 전에 떼어 낼 꼬리말(주식 종류 설명)
 TAIL = re.compile(r"\s*(-\s*)?(Closed End Fund|Common Stock|Ordinary Shares?|Class [A-C]( Common Stock| Ordinary Shares?)?|"
                   r"American Depositary Shares?.*|ADS.*|Sponsored ADR.*|New|Common Shares?|Shares of Beneficial Interest)\s*$", re.I)
-KO_TAIL = re.compile(r"\s*(주식회사|㈜|\(주\)|유한회사|코퍼레이션|인코포레이티드|주식|보통주|클래스 ?[A-C에이비씨]|Inc\.?|Corp\.?)\s*$")
+KO_TAIL = re.compile(r"\s*(주식회사|㈜|\(주\)|유한회사|코퍼레이션|인코포레이티드|주식|보통주|클래스 ?[A-C에이비씨]|Inc\.?|Corp\.?|plc|PLC|N\.V\.|S\.A\.|\(The\)|\([^()]*[A-Za-z][^()]*\)|회사|공사)\s*$")
 KO_HEAD = re.compile(r"^\s*(주식회사|㈜|\(주\))\s*")
 
 
@@ -197,7 +197,9 @@ def korean_names(us):
     n = 0
     for r in us:
         if r[0] in cache and r[3] == "S":
-            r.append(cache[r[0]][1])
+            k = tidy_ko(cache[r[0]][1])
+            if k:
+                r.append(k)
             n += 1
     print(f"한글 이름 붙인 미국 주식: {n}개", flush=True)
 
