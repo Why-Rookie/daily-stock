@@ -691,7 +691,7 @@
       var m = n >= 200 ? c.slice(-200).reduce(function (x, y) { return x + y; }, 0) / 200 : null;
       return '<p>지금 가격을 지난 200일(약 10개월) 평균 가격과 견줘요. 평균보다 위면 길게 보면 오르는 흐름이에요.</p>' +
         kv([["지금 가격", S.price(it, it.last)], ["200일 평균", m == null ? "-" : S.price(it, m)], ["차이", S.pct(g.ma200 * 100, 1), S.cls(g.ma200)]]) +
-        (n >= 200 ? miniLine(it, Math.max(0, n - 200), S.ma(it, 200).map(function (v, i) { return v == null && i >= n - 200 ? null : v; })) + '<div class="mini-k"><i class="ln"></i>가격 <i class="ln dash"></i>200일 평균선</div>' : "") +
+        (m != null ? miniLine(it, n - 200, c.map(function () { return m; })) + '<div class="mini-k"><i class="ln"></i>지난 200일 가격 <i class="ln dash"></i>200일 평균 높이</div>' : "") +
         pctBar(r.ma200, of + "개 종목 중 위치") + '<p class="ev-s">출처: 야후 파이낸스 종가로 직접 계산.</p>';
     }
     if (key === "fin") {
