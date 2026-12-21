@@ -170,7 +170,7 @@
     h += rest.length ? '<div class="card list">' + rest.map(rowHTML).join("") + "</div>" : '<div class="card card-b"><p class="empty-note">아래 ‘종목 더하기’를 눌러 보고 싶은 종목을 넣어 보세요.</p></div>';
     h += '<div class="acts"><a class="btn pri" href="#/add">＋ 종목 더하기</a><a class="btn" href="#/edit">✎ 빼기·순서</a></div>';
     if (S.canSpeak) h += '<button class="btn block listen" id="sayAll">🔊 전체 소리로 듣기</button>';
-    h += '<p class="foot">가격은 평일 저녁과 아침에 저절로 바뀌어요.<br>종목을 누르면 그래프와 뉴스를 볼 수 있어요.<br><br><a href="dashboard.html?view=me">📊 자세한 화면(대시보드)으로 바꾸기</a></p>';
+    h += '<p class="foot">가격은 평일 오후 4시 반쯤, 화~토 아침 7시쯤 저절로 바뀌어요.<br>종목을 누르면 그래프와 뉴스를 볼 수 있어요.<br><br><a href="dashboard.html?view=me">📊 자세한 화면(대시보드)으로 바꾸기</a></p>';
     app.innerHTML = h;
     S.setupInstall(document.getElementById("installBtn"));
     var sa = document.getElementById("sayAll");

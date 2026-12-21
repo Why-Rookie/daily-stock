@@ -208,7 +208,13 @@ def google_news(query, limit=NEWS_KO):
                     out.append({"t": title, "s": src, "u": link,
                                 "d": when.strftime("%Y-%m-%dT%H:%M:%SZ") if when else None})
             out.sort(key=lambda x: x["d"] or "", reverse=True)
-            return out[:limit]
+            out = out[:limit]
+            for x in out:   # 한국어 검색에 섞여 나온 영어 기사도 제목을 옮겨 둠
+                if not re.search("[가-힣]", x["t"]) and len(re.findall("[A-Za-z]", x["t"])) > 10:
+                    tr = translate(x["u"], x["t"], "")
+                    if tr:
+                        x["tk"], x["sk"] = tr
+            return out
         except Exception:
             time.sleep(2 * (n + 1))
     return []
@@ -448,7 +454,7 @@ def build():
         json.dump({"updated_kst": now.isoformat(), "usd_krw": fx, "ok": ok, "total": len(items),
                    "failed": [it["code"] for it in items if it.get("error")], "items": status},
                   f, ensure_ascii=False, indent=1)
-    save_tr({n["u"] for it in items for n in (it.get("news_en") or [])})
+    save_tr({n["u"] for it in items for n in (it.get("news_en") or []) + (it.get("news") or [])})
     tr_ok = sum(1 for it in items for n in (it.get("news_en") or []) if n.get("tk"))
     tr_all = sum(len(it.get("news_en") or []) for it in items)
     print(f"해외 기사 번역: {tr_ok}/{tr_all}개 (새로 번역 {len(TR_NEW)}개)")
