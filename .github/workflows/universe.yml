@@ -15,7 +15,7 @@ concurrency:
 jobs:
   list:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
 
@@ -30,7 +30,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "기록/전체종목.json"
+          git add "기록/전체종목.json" "기록/미국한글이름.json"
           if git diff --cached --quiet; then echo "바뀐 목록 없음"; exit 0; fi
           git commit -q -m "전체 종목 목록 $(TZ=Asia/Seoul date '+%Y-%m-%d')"
           for i in 1 2 3; do

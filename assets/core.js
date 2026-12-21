@@ -93,24 +93,47 @@
       .catch(function (e) { allP = null; throw e; });
     return allP;
   };
+  // 찾기: 한 글자만 쳐도 그 글자가 든 종목을 보여 줘요. 미국 주식은 한글 이름(x[4])으로도 찾아요.
+  S.OLD_TICKER = { sq: "XYZ", fb: "META", twtr: "", fisv: "FI" };
+  function normQ(q) { return (q || "").replace(/\s+/g, "").toLowerCase(); }
+  function hitScore(q, cd, nm, ko) {
+    if (cd === q) return 0;
+    if (nm === q || ko === q) return 1;
+    if (nm.indexOf(q) === 0 || (ko && ko.indexOf(q) === 0)) return 2;
+    if (cd.indexOf(q) === 0) return 3;
+    if (nm.indexOf(q) > 0 || (ko && ko.indexOf(q) > 0)) return 4;
+    return -1;
+  }
   S.searchAll = function (q, f, limit) {
-    q = (q || "").replace(/\s+/g, "").toLowerCase(); if (!q || !S.all) return [];
-    var a = [], b = [];
+    q = normQ(q); if (!q || !S.all) return [];
+    var old = S.OLD_TICKER[q], hits = [];
     for (var i = 0; i < S.all.length; i++) {
       var x = S.all[i];
       if (f === "us" && (x[2] !== "US" || x[3] === "E")) continue;
       if (f === "kr" && (x[2] === "US" || x[3] === "E")) continue;
       if (f === "etf" && x[3] !== "E") continue;
-      var nm = x[1].replace(/\s+/g, "").toLowerCase(), cd = x[0].toLowerCase();
-      if (cd === q || nm.indexOf(q) === 0) a.push(x); else if (nm.indexOf(q) > 0 || cd.indexOf(q) === 0) b.push(x);
-      if (a.length >= 200) break;
+      var cd = x[0].toLowerCase(), sc = old && x[0] === old ? 0 : hitScore(q, cd, x[1].replace(/\s+/g, "").toLowerCase(), x[4] ? x[4].replace(/\s+/g, "") : "");
+      if (sc >= 0) hits.push([sc, x]);
     }
-    a.sort(function (x, y) { var nx = x[1].replace(/\s+/g, "").toLowerCase(), ny = y[1].replace(/\s+/g, "").toLowerCase(); return (nx === q ? 0 : 1) - (ny === q ? 0 : 1) || nx.length - ny.length; });
-    return a.concat(b).slice(0, limit || 30);
+    hits.sort(function (a, b) {
+      var x = a[1], y = b[1];
+      return a[0] - b[0] || (x[3] === "E") - (y[3] === "E") || (x[2] === "US") - (y[2] === "US") || S.dispName(x).length - S.dispName(y).length;
+    });
+    return hits.slice(0, limit || 30).map(function (h) { return h[1]; });
   };
-  S.rowTag = function (x) { return (x[2] === "US" ? "미국" : x[2] === "KQ" ? "코스닥" : "코스피") + (x[3] === "E" ? " · ETF" : "") + " · " + x[0]; };
+  // 자세히 보는 종목 찾기 (같은 규칙, 잘 맞는 것부터)
+  S.searchItems = function (q, f) {
+    q = normQ(q);
+    var r = S.items.filter(function (it) { return !f || S.filterKind(it, f); });
+    if (!q) return r;
+    var old = S.OLD_TICKER[q];
+    return r.map(function (it) { return [old && it.code === old ? 0 : hitScore(q, it.code.toLowerCase(), it.name.replace(/\s+/g, "").toLowerCase(), (it.symbol || "").toLowerCase()), it]; })
+      .filter(function (h) { return h[0] >= 0; }).sort(function (a, b) { return a[0] - b[0] || a[1].name.length - b[1].name.length; }).map(function (h) { return h[1]; });
+  };
+  S.dispName = function (x) { return x[4] || x[1]; };
+  S.rowTag = function (x) { return (x[2] === "US" ? "미국" : x[2] === "KQ" ? "코스닥" : "코스피") + (x[3] === "E" ? " · ETF" : "") + " · " + x[0] + (x[4] ? " · " + x[1].replace(/,?\s*(Inc\.?|Corp\.?|Common Stock|Class [A-C]).*$/i, "") : ""); };
   S.addLite = function (x) {
-    var info = S.liteInfo(); info[x[0]] = [x[1], x[2], x[3]]; S.set("liteInfo", info);
+    var info = S.liteInfo(); info[x[0]] = [S.dispName(x), x[2], x[3]]; S.set("liteInfo", info);
     S.addCode(x[0]);
     return S.ensureLite([x[0]]);
   };
@@ -245,7 +268,7 @@
   S.match = function (it, q) {
     if (!q) return true;
     q = q.replace(/\s+/g, "").toLowerCase();
-    return (it.name + it.code + (it.symbol || "")).replace(/\s+/g, "").toLowerCase().indexOf(q) >= 0;
+    return (it.name + it.code + (it.symbol || "") + (it.en || "")).replace(/\s+/g, "").toLowerCase().indexOf(q) >= 0;
   };
   S.filterKind = function (it, f) {
     if (f === "us") return it.market === "미국" && it.kind !== "ETF";
@@ -552,6 +575,11 @@
   };
   S.syncHTML = function (cls) {
     var s2 = S.syncInfo(); if (!s2) return "";
+    if (cls === "in-hero") {   // 대시보드 위 카드 안: 한 줄로 짧게
+      var hm = String(s2.when).replace(/\(.\)/, "");
+      return '<div class="sync in-hero' + (s2.stale ? " stale" : "") + '"><span class="sync-i">' + (s2.stale ? "⚠️" : "🔄") + '</span><div><b>' + S.esc(hm) + " 받음</b> <span>· " + S.esc(s2.ago) + "</span>" +
+        '<small>' + (s2.stale ? "늦어지고 있어요 · " : "") + "다음: " + S.esc(s2.next.replace(/\s*\(.*\)$/, "")) + "</small></div></div>";
+    }
     return '<div class="sync ' + (cls || "") + (s2.stale ? " stale" : "") + '"><span class="sync-i">' + (s2.stale ? "⚠️" : "🔄") + "</span><div><b>" + S.esc(s2.when) + "에 받은 가격</b> <span>(" + S.esc(s2.ago) + ")</span>" +
       '<small>' + (s2.stale ? "업데이트가 늦어지고 있어요. 조금 뒤 다시 열어 보세요. · " : "") + "다음 업데이트: " + S.esc(s2.next) + "</small></div></div>";
   };

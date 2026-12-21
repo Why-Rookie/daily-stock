@@ -17,7 +17,7 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=18">
+<link rel="stylesheet" href="core.css?v=19">
 <style>
   html { font-size: 19px; }
   html.bigger { font-size: 23px; }
@@ -110,7 +110,7 @@
 <header class="appbar"><div class="in" id="bar"></div></header>
 <main class="wrap" id="app"><p class="loading">가격을 불러오는 중이에요…</p></main>
 
-<script src="core.js?v=18"></script>
+<script src="core.js?v=19"></script>
 <script>
 (function () {
   "use strict";
@@ -165,10 +165,11 @@
     h += '<div class="tiles"><a class="tile" href="#/picks"><b>🏆 기간별 추천</b><small>7일·30일·1년·10년·20년 추천과 근거</small></a>' +
       '<a class="tile" href="#/sim"><b>🧪 모의 투자</b><small>추천대로 샀다면 얼마가 됐는지</small></a></div>';
 
-    if (favs.length) h += '<h2 class="sec">⭐ 즐겨찾기 <small>' + favs.length + "개</small></h2>" + '<div class="card list">' + favs.map(rowHTML).join("") + "</div>";
-    h += '<h2 class="sec">' + (favs.length ? "그 밖의 종목" : "내 종목") + " <small>" + rest.length + "개</small></h2>";
+    var edA = '<a class="sec-ed" href="#/edit">✎ 종목 편집</a>';
+    if (favs.length) h += '<h2 class="sec">⭐ 즐겨찾기 <small>' + favs.length + "개</small>" + edA + "</h2>" + '<div class="card list">' + favs.map(rowHTML).join("") + "</div>";
+    h += '<h2 class="sec">' + (favs.length ? "그 밖의 종목" : "내 종목") + " <small>" + rest.length + "개</small>" + (favs.length ? "" : edA) + "</h2>";
     h += rest.length ? '<div class="card list">' + rest.map(rowHTML).join("") + "</div>" : '<div class="card card-b"><p class="empty-note">아래 ‘종목 더하기’를 눌러 보고 싶은 종목을 넣어 보세요.</p></div>';
-    h += '<div class="acts"><a class="btn pri" href="#/add">＋ 종목 더하기</a><a class="btn" href="#/edit">✎ 빼기·순서</a></div>';
+    h += '<div class="acts"><a class="btn pri" href="#/edit">✎ 종목 편집 (더하기·빼기)</a></div>';
     if (S.canSpeak) h += '<button class="btn block listen" id="sayAll">🔊 전체 소리로 듣기</button>';
     h += '<p class="foot">가격은 평일 오후 4시 반쯤, 화~토 아침 7시쯤 저절로 바뀌어요.<br>종목을 누르면 그래프와 뉴스를 볼 수 있어요.<br><br><a href="dashboard.html?view=me">📊 자세한 화면(대시보드)으로 바꾸기</a></p>';
     app.innerHTML = h;
@@ -300,13 +301,13 @@
   var FILTERS = [["all", "전체"], ["us", "미국 주식"], ["kr", "국내 주식"], ["etf", "ETF"]];
   function addPage() {
     barBack("종목 더하기");
-    app.innerHTML = '<input class="search" id="q" type="search" placeholder="이름이나 코드로 찾기 (예: 삼성)" value="' + E(addQuery) + '" autocomplete="off">' +
+    app.innerHTML = '<input class="search" id="q" type="search" placeholder="한 글자만 쳐도 돼요 (예: 삼)" value="' + E(addQuery) + '" autocomplete="off">' +
       '<div class="filters" id="flt">' + FILTERS.map(function (f) { return '<button data-f="' + f[0] + '"' + (f[0] === addFilter ? ' class="on"' : "") + ">" + f[1] + "</button>"; }).join("") + "</div>" +
       '<div class="card list" id="res"></div><div id="res2"></div>' +
       '<p class="foot">이름이나 코드로 찾으면 지금 상장된 모든 종목이 나와요.<br>위 목록 종목은 예상과 뉴스까지, 그 밖의 종목은 가격과 그래프를 보여 드려요.</p>';
     var draw = function () {
-      var rows = S.items.filter(function (it) { return S.filterKind(it, addFilter) && S.match(it, addQuery); });
-      rows.sort(function (a, b) { return (S.inList(a.code) - S.inList(b.code)); });
+      var rows = S.searchItems(addQuery, addFilter);
+      if (!addQuery) rows.sort(function (a, b) { return (S.inList(a.code) - S.inList(b.code)); });
       document.getElementById("res").innerHTML = rows.length ? rows.map(function (it) {
         var have = S.inList(it.code);
         return '<div class="row"><a class="tap" href="#/s/' + encodeURIComponent(it.code) + '"><div class="nm"><b>' + E(it.name) + "</b><small>" + E(S.tag(it)) + "</small></div>" +
@@ -319,7 +320,7 @@
       var more = S.searchAll(addQuery, addFilter, 30);
       r2.innerHTML = '<h2 class="sec">다른 상장 종목 <small>가격과 그래프만</small></h2>' + (more.length ? '<div class="card list">' + more.map(function (x) {
         var have = S.inList(x[0]);
-        return '<div class="row"><div class="nm"><b>' + E(x[1]) + "</b><small>" + E(S.rowTag(x)) + "</small></div>" +
+        return '<div class="row"><div class="nm"><b>' + E(S.dispName(x)) + "</b><small>" + E(S.rowTag(x)) + "</small></div>" +
           '<button class="add-btn' + (have ? " have" : "") + '" data-x="' + E(x[0]) + '">' + (have ? "✓ 있음" : "＋ 더하기") + "</button></div>";
       }).join("") + "</div>" : '<div class="card card-b"><p class="empty-note">이 이름으로 상장된 종목을 찾지 못했어요.</p></div>');
     };
@@ -329,11 +330,11 @@
       var b = e.target.closest(".add-btn[data-x]"); if (!b) return;
       var c = b.getAttribute("data-x"), x = (S.all || []).filter(function (r) { return r[0] === c; })[0]; if (!x) return;
       if (S.inList(c)) {
-        if (!confirm(x[1] + " 종목을 내 목록에서 뺄까요?")) return;
+        if (!confirm(S.dispName(x) + " 종목을 내 목록에서 뺄까요?")) return;
         S.removeCode(c); b.classList.remove("have"); b.textContent = "＋ 더하기"; S.toast("목록에서 뺐어요");
       } else {
         b.disabled = true;
-        S.addLite(x).then(function () { b.disabled = false; b.classList.add("have"); b.textContent = "✓ 있음"; S.toast(x[1] + " 더했어요"); });
+        S.addLite(x).then(function () { b.disabled = false; b.classList.add("have"); b.textContent = "✓ 있음"; S.toast(S.dispName(x) + " 더했어요"); });
       }
     };
     var q = document.getElementById("q");
@@ -358,10 +359,11 @@
 
   /* ---------- 빼기·순서 ---------- */
   function editPage() {
-    barBack("빼기·순서 바꾸기");
+    barBack("종목 편집");
     var draw = function () {
       var l = S.myList();
-      app.innerHTML = '<p class="sub" style="margin:.2em .2em .7em">▲ ▼ 로 순서를 바꾸고, ‘빼기’로 목록에서 뺄 수 있어요.</p>' +
+      app.innerHTML = '<a class="btn block pri big-add" href="#/add">＋ 종목 더하기</a>' +
+        '<p class="sub" style="margin:.9em .2em .6em">지금 내 종목 ' + l.length + '개 · ▲ ▼ 로 순서를 바꾸고, ‘빼기’로 뺄 수 있어요.</p>' +
         '<div class="card list">' + (l.length ? l.map(function (c, i) {
           var it = S.byCode[c];
           return '<div class="row"><div class="nm"><b>' + E(it.name) + "</b><small>" + E(S.tag(it)) + "</small></div>" +

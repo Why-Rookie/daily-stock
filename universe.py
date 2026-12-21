@@ -17,6 +17,7 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -114,6 +115,93 @@ def usa():
     return out
 
 
+KO_FILE = os.path.join(HERE, "기록", "미국한글이름.json")
+# 이름을 옮기기 전에 떼어 낼 꼬리말(주식 종류 설명)
+TAIL = re.compile(r"\s*(-\s*)?(Closed End Fund|Common Stock|Ordinary Shares?|Class [A-C]( Common Stock| Ordinary Shares?)?|"
+                  r"American Depositary Shares?.*|ADS.*|Sponsored ADR.*|New|Common Shares?|Shares of Beneficial Interest)\s*$", re.I)
+KO_TAIL = re.compile(r"\s*(주식회사|㈜|\(주\)|유한회사|코퍼레이션|인코포레이티드|주식|보통주|클래스 ?[A-C에이비씨]|Inc\.?|Corp\.?)\s*$")
+KO_HEAD = re.compile(r"^\s*(주식회사|㈜|\(주\))\s*")
+
+
+def clean_en(name):
+    n = name.strip().rstrip(",").strip()
+    for _ in range(3):
+        n2 = TAIL.sub("", n).strip().rstrip(",").strip()
+        if n2 == n:
+            break
+        n = n2
+    return n or name
+
+
+def gtrans_lines(lines):
+    """여러 줄을 한 번에 한국어로 옮깁니다. 줄 수가 안 맞으면 None."""
+    url = "https://translate.googleapis.com/translate_a/single"
+    body = urllib.parse.urlencode({"client": "gtx", "sl": "en", "tl": "ko", "dt": "t", "q": "\n".join(lines)}).encode()
+    for n in range(3):
+        try:
+            req = urllib.request.Request(url, data=body, headers={"User-Agent": UA, "Content-Type": "application/x-www-form-urlencoded"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                data = json.loads(r.read().decode("utf-8"))
+            out = "".join(seg[0] for seg in data[0] if seg and seg[0]).split("\n")
+            return [o.strip() for o in out] if len(out) == len(lines) else None
+        except Exception as e:
+            print(f"  번역 다시 시도 ({n + 1}): {e}", flush=True)
+            time.sleep(3 * (n + 1))
+    return None
+
+
+def tidy_ko(k):
+    k = KO_HEAD.sub("", k or "")
+    for _ in range(3):
+        k2 = KO_TAIL.sub("", k).strip().rstrip(",").strip()
+        if k2 == k:
+            break
+        k = k2
+    return k
+
+
+def korean_names(us):
+    """미국 주식 이름을 한국어로 옮겨(예: Plug Power → 플러그 파워) 한글로도 찾을 수 있게 합니다. 한 번 옮긴 이름은 저장해 둡니다."""
+    cache = {}
+    if os.path.exists(KO_FILE):
+        with open(KO_FILE, encoding="utf-8") as f:
+            cache = json.load(f)
+    todo = []
+    for r in us:
+        if r[3] != "S":
+            continue
+        en = clean_en(r[1])
+        if r[0] in cache and cache[r[0]][0] == en:
+            continue
+        todo.append((r[0], en))
+    print(f"미국 주식 한글 이름: 저장된 것 {len(cache)}개, 새로 옮길 것 {len(todo)}개", flush=True)
+    t0 = time.time()
+    for i in range(0, len(todo), 60):
+        if time.time() - t0 > 480:
+            print("  시간이 오래 걸려 나머지는 다음에 옮겨요.", flush=True)
+            break
+        part = todo[i:i + 60]
+        got = gtrans_lines([p[1] for p in part])
+        if got is None:   # 줄 수가 어긋나면 하나씩
+            got = []
+            for p in part:
+                g = gtrans_lines([p[1]])
+                got.append(g[0] if g else "")
+        for (code, en), ko in zip(part, got):
+            ko = tidy_ko(ko)
+            if ko and re.search("[가-힣]", ko):
+                cache[code] = [en, ko]
+        time.sleep(0.4)
+    with open(KO_FILE, "w", encoding="utf-8") as f:
+        json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
+    n = 0
+    for r in us:
+        if r[0] in cache and r[3] == "S":
+            r.append(cache[r[0]][1])
+            n += 1
+    print(f"한글 이름 붙인 미국 주식: {n}개", flush=True)
+
+
 def main():
     old = {}
     if os.path.exists(OUT):
@@ -127,6 +215,11 @@ def main():
     if us is None:
         print("미국 목록을 못 받아 지난번 것을 씁니다.")
         us = [r for r in rows_old if r[2] == "US"]
+    us = [r[:4] for r in us]
+    try:
+        korean_names(us)
+    except Exception as e:
+        print(f"한글 이름을 못 붙였어요: {e}", flush=True)
     rows = kr + us
     if len(rows) < 1000:
         print(f"종목이 {len(rows)}개뿐이라 저장하지 않아요.")

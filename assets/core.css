@@ -425,3 +425,6 @@ details[open] > summary .ev-more::after { content: " ⌄"; }
 .sync.in-hero span, .sync.in-hero small { color: rgba(255,255,255,.8); }
 .sync.in-hero.stale { background: rgba(242,201,76,.25); }
 .sync.sm { font-size: .8em; margin: .5em 0 0; padding: .45em .7em; }
+
+.sec-ed { float: right; font-size: .78em; font-weight: 800; color: var(--text); text-decoration: none; border: 1.5px solid var(--text); border-radius: 999px; padding: .15em .7em; margin-top: -.1em; }
+.big-add { font-size: 1.1em; padding: .8em; }
