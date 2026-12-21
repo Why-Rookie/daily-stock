@@ -112,7 +112,8 @@
       if (f === "us" && (x[2] !== "US" || x[3] === "E")) continue;
       if (f === "kr" && (x[2] === "US" || x[3] === "E")) continue;
       if (f === "etf" && x[3] !== "E") continue;
-      var cd = x[0].toLowerCase(), sc = old && x[0] === old ? 0 : hitScore(q, cd, x[1].replace(/\s+/g, "").toLowerCase(), x[4] ? x[4].replace(/\s+/g, "") : "");
+      var cd = x[0].toLowerCase(), sc = old && x[0] === old ? 0 : hitScore(q, cd, x[1].replace(/\s+/g, "").toLowerCase(), x[4] ? x[4].replace(/\s+/g, "").toLowerCase() : "");
+      if (sc < 0 && x[5]) sc = x[5].toLowerCase().split(" ").some(function (w) { return w.indexOf(q) === 0; }) ? 2 : x[5].toLowerCase().replace(/\s+/g, "").indexOf(q) >= 0 ? 4 : -1;
       if (sc >= 0) hits.push([sc, x]);
     }
     hits.sort(function (a, b) {

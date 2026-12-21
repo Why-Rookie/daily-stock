@@ -160,6 +160,12 @@ def tidy_ko(k):
     return k
 
 
+# 번역이 안 되거나 다르게 부르는 종목: 티커 → [화면 이름, 찾을 때 쓰는 다른 이름들]
+KO_OVERRIDE = {
+    "LAES": ["씰SQ", "실SQ 실스크 씰스크 씰에스큐 실에스큐 SEALSQ"],
+}
+
+
 def korean_names(us):
     """미국 주식 이름을 한국어로 옮겨(예: Plug Power → 플러그 파워) 한글로도 찾을 수 있게 합니다. 한 번 옮긴 이름은 저장해 둡니다."""
     cache = {}
@@ -196,6 +202,10 @@ def korean_names(us):
         json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
     n = 0
     for r in us:
+        if r[0] in KO_OVERRIDE:
+            r.extend(KO_OVERRIDE[r[0]])
+            n += 1
+            continue
         if r[0] in cache and r[3] == "S":
             k = tidy_ko(cache[r[0]][1])
             if k:
