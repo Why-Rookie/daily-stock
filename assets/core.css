@@ -435,7 +435,9 @@ details[open] > summary .ev-more::after { content: " ⌄"; }
 .bb-bar button.on { background: var(--text); border-color: var(--text); color: #fff; }
 .bb-bar .bb-on { font-weight: 800; color: var(--text); }
 .bb-help { background: var(--brand-ll); border-radius: 12px; padding: .55em .75em; margin-top: .5em; }
-.bb-pic { width: 200px; max-width: 70%; height: auto; display: block; }
+.bb-row { display: flex; align-items: center; gap: .7em; }
+.bb-pic { width: 110px; flex: none; height: auto; display: block; }
+.bb-key { font-size: .88em; font-weight: 800; display: grid; gap: .25em; }
 .bb-now { margin-top: .45em; font-size: .9em; }
 .bb-track { position: relative; height: .7em; border-radius: 999px; background: linear-gradient(90deg, #1e6fe8 0%, #dcdcdc 30%, #dcdcdc 70%, #e42939 100%); margin-bottom: .35em; }
 .bb-track i { position: absolute; top: -.25em; width: 1.2em; height: 1.2em; margin-left: -.6em; border-radius: 50%; background: #fff; border: 3px solid #111; }

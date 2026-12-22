@@ -342,10 +342,10 @@
     var b = S.bbands(it, st.n), k = b.mid.length - 1, last = it.last != null ? it.last : (it.closes || [])[k], pos = null;
     if (b.up[k] != null && b.up[k] > b.dn[k]) pos = Math.max(0, Math.min(1, (last - b.dn[k]) / (b.up[k] - b.dn[k])));
     var word = pos == null ? "" : pos >= 0.8 ? "위쪽 끝 근처 · 짧게 많이 오른 편" : pos <= 0.2 ? "아래쪽 끝 근처 · 짧게 많이 내린 편" : "띠 가운데쯤 · 보통";
-    return h + '<div class="bb-help"><svg class="bb-pic" viewBox="0 0 200 56" aria-hidden="true">' +
-      '<path d="M4 14 C50 8 90 18 130 10 S180 6 196 8 L196 44 C170 46 140 40 110 46 S40 48 4 42 Z" fill="#111" fill-opacity=".07" stroke="#9a9a9a" stroke-width="1.2"/>' +
-      '<path d="M4 30 C40 26 80 36 120 26 S175 22 196 24" fill="none" stroke="#111" stroke-width="2.2"/>' +
-      '<text x="140" y="6" font-size="10" font-weight="800" fill="#e42939">▲ 위 끝 = 많이 오름</text><text x="6" y="55" font-size="10" font-weight="800" fill="#1e6fe8">▼ 아래 끝 = 많이 내림</text></svg>' +
+    return h + '<div class="bb-help"><div class="bb-row"><svg class="bb-pic" viewBox="0 0 120 60" aria-hidden="true">' +
+      '<path d="M4 12 C30 6 60 16 116 8 L116 50 C80 54 40 46 4 50 Z" fill="#111" fill-opacity=".07" stroke="#9a9a9a" stroke-width="1.2"/>' +
+      '<path d="M4 34 C30 28 60 38 116 26" fill="none" stroke="#111" stroke-width="2.4"/></svg>' +
+      '<div class="bb-key"><div class="up">▲ 띠 위 끝 = 짧게 많이 오름</div><div class="down">▼ 띠 아래 끝 = 짧게 많이 내림</div></div></div>' +
       (pos == null ? "" : '<div class="bb-now"><div class="bb-track"><i style="left:' + Math.round(pos * 100) + '%"></i></div><b>지금: ' + word + "</b></div>") +
       '<details class="ma-more"><summary>볼린저밴드가 뭔가요?</summary><p>' + S.esc(S.bbLabel(st.n)) + " 평균선 위아래로, 그 기간에 가격이 흔들린 폭의 두 배만큼 띠를 그렸어요. 가격은 대부분 이 띠 안에서 움직여요. 위 끝에 닿으면 짧은 기간에 많이 오른 것이고, 아래 끝에 닿으면 많이 내린 거예요. 다음에 오를지 내릴지 알려 주는 건 아니에요.</p></details></div>";
   };
