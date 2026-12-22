@@ -190,6 +190,13 @@
 
   /* ---------- 산 가격 ---------- */
   S.buys = function () { return S.get("buy", {}); };
+  // 더 산 기록을 더하면 평균단가를 다시 계산해요 (이 기기에만 저장)
+  S.addBuy = function (c, p, q) {
+    var b = S.buys()[c];
+    if (!b || !b.p || !b.q) { S.setBuy(c, p, q); return; }
+    var nq = b.q + q, np = (b.p * b.q + p * q) / nq;
+    S.setBuy(c, Math.round(np * 10000) / 10000, nq);
+  };
   S.setBuy = function (c, p, q) { var b = S.buys(); if (p > 0) b[c] = { p: p, q: q > 0 ? q : 0 }; else delete b[c]; S.set("buy", b); };
   S.mine = function (it) {
     var b = S.buys()[it.code];
@@ -198,8 +205,8 @@
     var out = { p: b.p, q: b.q, r: r };
     if (b.q) {
       var k = it.cur === "USD" && it.fx ? it.fx : (it.cur === "KRW" ? 1 : null);
-      out.gain = (it.last - b.p) * b.q; out.value = it.last * b.q;
-      if (k) { out.gainW = out.gain * k; out.valueW = out.value * k; }
+      out.gain = (it.last - b.p) * b.q; out.value = it.last * b.q; out.cost = b.p * b.q;
+      if (k) { out.gainW = out.gain * k; out.valueW = out.value * k; out.costW = out.cost * k; }
     }
     return out;
   };
@@ -314,6 +321,34 @@
       '<details class="ma-more"><summary>평균선이 뭔가요?</summary><p>그날까지 ' + ls.map(function (l) { return l[1].replace(" 평균선", ""); }).join("·") +
       " 가격을 평균 낸 값을 날마다 이은 선이에요. 그래프를 누르면 평균에 쓴 날들이 옅게 칠해져요.</p></details></div>";
   };
+  // 볼린저밴드: N일 평균선 위아래로 2배 표준편차만큼 띠를 그려요
+  S.BB_N = [5, 10, 20, 60, 120];
+  S.bbands = function (it, n) {
+    var c = it.closes || [], mid = S.ma(it, n), up = [], dn = [];
+    for (var i = 0; i < c.length; i++) {
+      if (mid[i] == null) { up.push(null); dn.push(null); continue; }
+      var ss = 0; for (var j = i - n + 1; j <= i; j++) ss += (c[j] - mid[i]) * (c[j] - mid[i]);
+      var sd = Math.sqrt(ss / n); up.push(mid[i] + 2 * sd); dn.push(mid[i] - 2 * sd);
+    }
+    return { mid: mid, up: up, dn: dn };
+  };
+  S.bbLabel = function (n) { return n === 5 ? "5일(1주일)" : n === 20 ? "20일(한 달)" : n === 60 ? "60일(석 달)" : n === 120 ? "120일(반년)" : n + "일"; };
+  // 볼린저밴드 고르는 줄 + 그림 설명 (켜짐이면 지금 띠 안 어디쯤인지도)
+  S.bbBar = function (it, st) {
+    var h = '<div class="bb-bar"><button class="bb-on' + (st.on ? " on" : "") + '" data-bb="toggle" aria-pressed="' + !!st.on + '">' + (st.on ? "✓ " : "") + "볼린저밴드</button>";
+    if (st.on) h += S.BB_N.map(function (n) { return '<button class="bb-n' + (st.n === n ? " on" : "") + '" data-bbn="' + n + '">' + n + "일</button>"; }).join("");
+    h += "</div>";
+    if (!st.on) return h;
+    var b = S.bbands(it, st.n), k = b.mid.length - 1, last = it.last != null ? it.last : (it.closes || [])[k], pos = null;
+    if (b.up[k] != null && b.up[k] > b.dn[k]) pos = Math.max(0, Math.min(1, (last - b.dn[k]) / (b.up[k] - b.dn[k])));
+    var word = pos == null ? "" : pos >= 0.8 ? "위쪽 끝 근처 · 짧게 많이 오른 편" : pos <= 0.2 ? "아래쪽 끝 근처 · 짧게 많이 내린 편" : "띠 가운데쯤 · 보통";
+    return h + '<div class="bb-help"><svg class="bb-pic" viewBox="0 0 200 56" aria-hidden="true">' +
+      '<path d="M4 14 C50 8 90 18 130 10 S180 6 196 8 L196 44 C170 46 140 40 110 46 S40 48 4 42 Z" fill="#111" fill-opacity=".07" stroke="#9a9a9a" stroke-width="1.2"/>' +
+      '<path d="M4 30 C40 26 80 36 120 26 S175 22 196 24" fill="none" stroke="#111" stroke-width="2.2"/>' +
+      '<text x="140" y="6" font-size="10" font-weight="800" fill="#e42939">▲ 위 끝 = 많이 오름</text><text x="6" y="55" font-size="10" font-weight="800" fill="#1e6fe8">▼ 아래 끝 = 많이 내림</text></svg>' +
+      (pos == null ? "" : '<div class="bb-now"><div class="bb-track"><i style="left:' + Math.round(pos * 100) + '%"></i></div><b>지금: ' + word + "</b></div>") +
+      '<details class="ma-more"><summary>볼린저밴드가 뭔가요?</summary><p>' + S.esc(S.bbLabel(st.n)) + " 평균선 위아래로, 그 기간에 가격이 흔들린 폭의 두 배만큼 띠를 그렸어요. 가격은 대부분 이 띠 안에서 움직여요. 위 끝에 닿으면 짧은 기간에 많이 오른 것이고, 아래 끝에 닿으면 많이 내린 거예요. 다음에 오를지 내릴지 알려 주는 건 아니에요.</p></details></div>";
+  };
   S.linesFor = function (days) {
     var k = days <= 21 ? ["ma5"] : days <= 63 ? ["ma5", "ma20"] : ["ma20", "ma60"];
     return k.map(function (x) { return S.LINES_ALL[x]; });
@@ -336,6 +371,14 @@
     });
     var all = c.filter(function (v) { return v != null; });
     lines.forEach(function (l) { l.v.forEach(function (v) { if (v != null) all.push(v); }); });
+    var bb = null;
+    if (opts.bb) {
+      var bf = S.bbands(it, opts.bb), sl = function (a) { return a.slice(N0 + z0, N0 + z1 + 1); };
+      bb = { n: opts.bb, mid: sl(bf.mid), up: sl(bf.up), dn: sl(bf.dn) };
+      bb.up.forEach(function (v) { if (v != null) all.push(v); }); bb.dn.forEach(function (v) { if (v != null) all.push(v); });
+    }
+    var avg = opts.avg > 0 ? opts.avg : null;
+    if (avg) all.push(avg);
     var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
     if (hi === lo) { hi += 1; lo -= 1; }
     var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
@@ -362,6 +405,18 @@
     }
     g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(first).toFixed(1) + '" y2="' + Y(first).toFixed(1) + '" stroke="#bdbdbd" stroke-dasharray="3 4"/>';
     g += '<polygon fill="url(#' + gid + ')" points="' + X(0).toFixed(1) + "," + (H - PB) + " " + pts + " " + X(n - 1).toFixed(1) + "," + (H - PB) + '"/>';
+    if (bb) {   // 볼린저밴드: 위아래 선 사이를 옅게 칠하고 가운데는 점선
+      var upS = [], dnS = [];
+      bb.up.forEach(function (v, i) { if (v != null && bb.dn[i] != null) { upS.push(X(i).toFixed(1) + "," + Y(v).toFixed(1)); dnS.unshift(X(i).toFixed(1) + "," + Y(bb.dn[i]).toFixed(1)); } });
+      if (upS.length > 1) g += '<polygon fill="#111" fill-opacity=".07" points="' + upS.join(" ") + " " + dnS.join(" ") + '"/>';
+      [bb.up, bb.dn].forEach(function (a) { poly(a).forEach(function (seg) { g += '<polyline fill="none" stroke="#8a8a8a" stroke-width="1.2" points="' + seg.join(" ") + '"/>'; }); });
+      poly(bb.mid).forEach(function (seg) { g += '<polyline fill="none" stroke="#8a8a8a" stroke-width="1.2" stroke-dasharray="2 3" points="' + seg.join(" ") + '"/>'; });
+    }
+    if (avg) {   // 내 평균단가
+      var ya = Y(avg).toFixed(1);
+      g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + ya + '" y2="' + ya + '" stroke="#f08c00" stroke-width="1.6" stroke-dasharray="6 3"/>' +
+        '<text x="' + (PL + 4) + '" y="' + (ya - 4) + '" font-size="' + Math.round(FS * 0.9) + '" font-weight="800" fill="#c96f00">내 평균단가 ' + S.esc(S.price(it, avg)) + "</text>";
+    }
     lines.forEach(function (l) {
       poly(l.v).forEach(function (seg) { g += '<polyline fill="none" stroke="' + l.col + '" stroke-width="1.6"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : "") + ' stroke-linejoin="round" points="' + seg.join(" ") + '"/>'; });
     });
@@ -428,6 +483,8 @@
           h += '<div class="ct-r"><span><i style="border-color:' + l.col + (l.dash ? ";border-top-style:dashed" : "") + '"></i>' + l.name + "</span><b>" + (l.v[i] == null ? "-" : S.esc(S.price(it, l.v[i]))) + "</b></div>" +
             (span ? '<div class="ct-s">' + S.esc(span) + "</div>" : "");
         });
+        if (bb && bb.up[i] != null) h += '<div class="ct-r"><span>볼린저 위 끝</span><b>' + S.esc(S.price(it, bb.up[i])) + '</b></div><div class="ct-r"><span>볼린저 아래 끝</span><b>' + S.esc(S.price(it, bb.dn[i])) + "</b></div>";
+        if (avg) { var ar = (c[i] / avg - 1) * 100; h += '<div class="ct-r"><span>내 평균단가 대비</span><b class="' + S.cls(ar) + '">' + S.arrow(ar) + " " + S.pct(ar) + "</b></div>"; }
         tip.innerHTML = h; tip.hidden = false;
         var tw = tip.offsetWidth || 160, left = q.px + 14;
         if (left + tw > q.r.width) left = q.px - tw - 14;
@@ -579,15 +636,42 @@
     if (cls === "in-hero") {   // 대시보드 위 카드 안: 한 줄로 짧게
       var hm = String(s2.when).replace(/\(.\)/, "");
       return '<div class="sync in-hero' + (s2.stale ? " stale" : "") + '"><span class="sync-i">' + (s2.stale ? "⚠️" : "🔄") + '</span><div><b>' + S.esc(hm) + " 받음</b> <span>· " + S.esc(s2.ago) + "</span>" +
-        '<small>' + (s2.stale ? "늦어지고 있어요 · " : "") + "다음: " + S.esc(s2.next.replace(/\s*\(.*\)$/, "")) + "</small></div></div>";
+        '<small>' + (s2.stale ? "늦어지고 있어요 · " : "") + "다음: " + S.esc(s2.next.replace(/\s*\(.*\)$/, "")) + '</small></div><button class="sync-btn" data-act="syncnow">🔄 지금 받기</button></div>';
     }
     return '<div class="sync ' + (cls || "") + (s2.stale ? " stale" : "") + '"><span class="sync-i">' + (s2.stale ? "⚠️" : "🔄") + "</span><div><b>" + S.esc(s2.when) + "에 받은 가격</b> <span>(" + S.esc(s2.ago) + ")</span>" +
-      '<small>' + (s2.stale ? "업데이트가 늦어지고 있어요. 조금 뒤 다시 열어 보세요. · " : "") + "다음 업데이트: " + S.esc(s2.next) + "</small></div></div>";
+      '<small>' + (s2.stale ? "업데이트가 늦어지고 있어요. 조금 뒤 다시 열어 보세요. · " : "") + "다음 업데이트: " + S.esc(s2.next) + '</small></div><button class="sync-btn" data-act="syncnow">🔄 지금 받기</button></div>';
+  };
+  S.buyFormHTML = function (it) {
+    var b = S.buys()[it.code] || {}, u = it.cur === "KRW" ? "원" : "달러", ex = it.cur === "KRW" ? "50,000" : "120.5";
+    return '<div class="buy-f"><label>평균단가(1주에 산 값, ' + u + ')<input id="bp" inputmode="decimal" value="' + (b.p || "") + '" placeholder="예: ' + ex + '"></label>' +
+      '<label>가진 주 수<input id="bq" inputmode="decimal" value="' + (b.q || "") + '" placeholder="예: 10"></label></div>' +
+      '<div class="acts" style="margin-top:0"><button class="btn pri" id="bSave">저장</button><button class="btn" id="bDel">지우기</button></div>' +
+      '<div class="stats" id="mine" style="margin-top:.5em"></div>' +
+      '<details class="more add-buy"><summary>＋ 더 샀어요 (평균단가 다시 계산)</summary><div class="buy-f" style="margin-top:.5em"><label>이번에 산 값(' + u + ')<input id="bp2" inputmode="decimal" placeholder="예: ' + ex + '"></label>' +
+      '<label>이번에 산 주 수<input id="bq2" inputmode="decimal" placeholder="예: 5"></label></div><button class="btn pri block" id="bAdd">평균단가에 더하기</button></details>' +
+      '<p class="mute" style="font-size:.8em;margin:.5em 0 0">이 숫자는 이 기기에만 저장되고 밖으로 보내지 않아요.</p>';
+  };
+  S.bindBuy = function (it, onChange) {
+    var num = function (id) { var el = document.getElementById(id); return el ? parseFloat(String(el.value).replace(/,/g, "")) : NaN; };
+    var paint = function () { var m = document.getElementById("mine"); if (m) m.innerHTML = S.mineHTML(it); };
+    paint();
+    var sv = document.getElementById("bSave"), dl = document.getElementById("bDel"), ad = document.getElementById("bAdd");
+    if (sv) sv.onclick = function () { var p = num("bp"), q = num("bq"); if (!(p > 0)) { S.toast("평균단가를 넣어 주세요"); return; } S.setBuy(it.code, p, q > 0 ? q : 0); S.toast("저장했어요"); paint(); onChange && onChange(); };
+    if (dl) dl.onclick = function () { S.setBuy(it.code, 0, 0); document.getElementById("bp").value = ""; document.getElementById("bq").value = ""; S.toast("지웠어요"); paint(); onChange && onChange(); };
+    if (ad) ad.onclick = function () {
+      var p = num("bp2"), q = num("bq2"); if (!(p > 0 && q > 0)) { S.toast("산 값과 주 수를 모두 넣어 주세요"); return; }
+      S.addBuy(it.code, p, q); var b = S.buys()[it.code];
+      document.getElementById("bp").value = b.p; document.getElementById("bq").value = b.q; document.getElementById("bp2").value = ""; document.getElementById("bq2").value = "";
+      S.toast("평균단가 " + S.price(it, b.p) + "로 바뀌었어요"); paint(); onChange && onChange();
+    };
   };
   S.mineHTML = function (it) {
     var m = S.mine(it); if (!m) return "";
-    var s = '<div class="stat"><span class="k">산 가격 대비</span><span class="v num ' + S.cls(m.r) + '">' + S.pct(m.r) + "</span></div>";
+    var s = '<div class="stat"><span class="k">평균단가</span><span class="v num">' + S.esc(S.price(it, m.p)) + "</span></div>" +
+      '<div class="stat"><span class="k">평균단가 대비</span><span class="v num ' + S.cls(m.r) + '">' + S.pct(m.r) + "</span></div>";
     if (m.q) {
+      s += '<div class="stat"><span class="k">가진 주 수</span><span class="v num">' + S.comma(m.q, m.q % 1 ? 2 : 0) + "주</span></div>";
+      s += '<div class="stat"><span class="k">총 구매금액</span><span class="v num">' + S.esc(S.price(it, m.cost)) + (it.cur === "USD" && m.costW != null ? '<small class="mute"> (약 ' + S.esc(S.won(m.costW)) + ")</small>" : "") + "</span></div>";
       s += '<div class="stat"><span class="k">평가 금액</span><span class="v num">' + S.esc(m.valueW != null ? S.won(m.valueW) : S.price(it, m.value)) + "</span></div>";
       s += '<div class="stat"><span class="k">수익</span><span class="v num ' + S.cls(m.gain) + '">' + (m.gain > 0 ? "+" : "") + S.esc(m.gainW != null ? S.won(m.gainW) : S.price(it, m.gain)) + "</span></div>";
     }
@@ -1041,6 +1125,112 @@
 
   /* ---------- 알림 한 줄 ---------- */
   var toastT = null;
+  /* ---------- 지금 바로 새로 받기 ----------
+     GitHub 에 '가격 새로 받기' 실행을 부탁해요. 부탁하려면 '실행 열쇠'(GitHub 토큰)가 필요한데,
+     공개 페이지라 열쇠를 페이지에 넣지 않고, 이 기기에 한 번 넣어 두면 이 기기에만 저장돼요.
+     열쇠는 api.github.com 에만 보내요. */
+  var GH = "https://api.github.com/repos/Why-Rookie/daily-stock/actions";
+  function ghKey() { try { return localStorage.getItem("ghKey") || ""; } catch (e) { return ""; } }
+  function gh(path, opt) {
+    opt = opt || {};
+    return fetch(GH + path, { method: opt.method || "GET", cache: "no-store",
+      headers: { "Authorization": "Bearer " + ghKey(), "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" },
+      body: opt.body ? JSON.stringify(opt.body) : undefined });
+  }
+  function kstHour() { return new Date(Date.now() + 9 * 3600e3).getUTCHours(); }
+  S.syncEstimate = function () { return kstHour() < 15 ? { min: 15, why: "아침~낮에는 미국 전체 종목 가격까지 받아서" } : { min: 5, why: "" }; };
+  function mmss(sec) { sec = Math.max(0, Math.round(sec)); return (sec >= 60 ? Math.floor(sec / 60) + "분 " : "") + (sec % 60) + "초"; }
+  var ov = null, timer = null;
+  function overlay(html) {
+    if (!ov) {
+      ov = document.createElement("div"); ov.className = "sy-ov";
+      ov.addEventListener("click", function (e) {
+        if (e.target === ov || e.target.closest("[data-sy=close]")) { closeOv(); return; }
+        var a = e.target.closest("[data-sy]"); if (!a) return;
+        var k = a.getAttribute("data-sy");
+        if (k === "save") { var v = (document.getElementById("syKey").value || "").trim(); if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) { S.toast("열쇠 모양이 맞지 않아요. 다시 붙여 넣어 주세요"); return; } try { localStorage.setItem("ghKey", v); } catch (x) {} S.syncNow(); }
+        else if (k === "forget") { try { localStorage.removeItem("ghKey"); } catch (x) {} S.toast("이 기기의 열쇠를 지웠어요"); setupView(); }
+        else if (k === "reload") { location.reload(); }
+        else if (k === "setup") { setupView(); }
+        else if (k === "go") { S.syncNow(); }
+      });
+      document.body.appendChild(ov);
+    }
+    ov.innerHTML = '<div class="sy-box" role="dialog" aria-modal="true"><button class="sy-x" data-sy="close" aria-label="닫기">✕</button>' + html + "</div>";
+    ov.hidden = false;
+  }
+  function closeOv() { if (ov) ov.hidden = true; if (timer) { clearTimeout(timer); timer = null; } }
+  function setupView(msg) {
+    var has = !!ghKey();
+    overlay('<h3>🔄 지금 새로 받기</h3>' + (msg ? '<p class="sy-warn">' + S.esc(msg) + "</p>" : "") +
+      '<p>이 기기에서 누르자마자 받으려면, 처음 한 번 <b>실행 열쇠</b>를 넣어 주세요. 열쇠는 이 기기에만 저장돼요.</p>' +
+      '<input id="syKey" type="password" autocomplete="off" placeholder="github_pat_로 시작하는 열쇠 붙여 넣기">' +
+      '<button class="btn pri block" data-sy="save">저장하고 지금 받기</button>' +
+      (has ? '<button class="btn block" data-sy="forget" style="margin-top:.5em">이 기기의 열쇠 지우기</button>' : "") +
+      '<hr><p class="mute">열쇠가 없어도 ‘다시 불러오기’로 가장 최근에 받아 둔 가격을 바로 볼 수 있어요.</p><button class="btn block" data-sy="reload">다시 불러오기</button>');
+  }
+  function progress(run, startMs) {
+    var est = S.syncEstimate(), el = (Date.now() - startMs) / 1000, pct = Math.min(95, el / (est.min * 60) * 100);
+    var st = run && run.status === "queued" ? "차례를 기다리는 중" : "가격을 받는 중";
+    overlay('<h3>🔄 ' + st + "이에요</h3>" +
+      '<div class="sy-bar"><i style="width:' + pct.toFixed(0) + '%"></i></div>' +
+      '<p><b>' + mmss(el) + " 지났어요</b> · 보통 " + est.min + "분쯤 걸려요" + (est.why ? "(" + est.why + ")" : "") + ".</p>" +
+      '<p class="mute">이 창을 닫아도 계속 받아요. 다 받으면 화면이 저절로 새로 고쳐져요.</p><button class="btn block" data-sy="close">닫기</button>');
+  }
+  function watch(runId, startMs, before) {
+    var tick = function () {
+      gh("/runs/" + runId).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }).then(function (run) {
+        if (ov && !ov.hidden) progress(run, startMs);
+        if (run.status !== "completed") { timer = setTimeout(tick, 15000); return; }
+        S.set("syncRun", null);
+        if (run.conclusion !== "success") { overlay('<h3>받지 못했어요</h3><p>이번에는 가격을 받는 중에 문제가 생겼어요. 조금 뒤 다시 눌러 주세요.</p><button class="btn block" data-sy="close">닫기</button>'); return; }
+        // 페이지가 새 자료로 바뀌기까지 1~2분 더 걸려요
+        var tries = 0, check = function () {
+          fetch("data.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (d) {
+            if (d.updated_kst && d.updated_kst !== before) { S.toast("새 가격을 받았어요"); setTimeout(function () { location.reload(); }, 800); }
+            else if (++tries < 16) { if (ov && !ov.hidden) overlay('<h3>거의 다 됐어요</h3><p>받은 가격을 페이지에 올리는 중이에요. 1~2분이면 돼요.</p>'); timer = setTimeout(check, 15000); }
+            else { overlay('<h3>받았어요</h3><p>페이지가 늦게 바뀌고 있어요. 조금 뒤 다시 열어 주세요.</p><button class="btn block" data-sy="reload">다시 불러오기</button>'); }
+          }).catch(function () { timer = setTimeout(check, 15000); });
+        };
+        check();
+      }).catch(function (code) {
+        if (code === 401 || code === 403) { S.set("syncRun", null); setupView("열쇠가 맞지 않거나 기한이 지났어요. 새 열쇠를 넣어 주세요."); return; }
+        timer = setTimeout(tick, 20000);
+      });
+    };
+    tick();
+  }
+  S.syncNow = function () {
+    if (!ghKey()) { setupView(); return; }
+    var saved = S.get("syncRun", null), before = (S.data && S.data.updated_kst) || "";
+    if (saved && Date.now() - saved.t < 40 * 60e3) { progress({ status: "in_progress" }, saved.t); watch(saved.id, saved.t, saved.before || before); return; }
+    overlay("<h3>🔄 부탁하는 중이에요…</h3>");
+    var t0 = Date.now();
+    // 이미 돌고 있는 실행이 있으면 그걸 기다려요
+    gh("/workflows/daily.yml/runs?per_page=5").then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (j) {
+      var live = (j.workflow_runs || []).filter(function (x) { return x.status !== "completed"; })[0];
+      if (live) { var t = Date.parse(live.run_started_at || live.created_at) || t0; S.set("syncRun", { id: live.id, t: t, before: before }); progress(live, t); watch(live.id, t, before); return; }
+      return gh("/workflows/daily.yml/dispatches", { method: "POST", body: { ref: "main" } }).then(function (r) {
+        if (!r.ok) throw r.status;
+        var find = function (n) {
+          gh("/workflows/daily.yml/runs?event=workflow_dispatch&per_page=1").then(function (r2) { return r2.json(); }).then(function (j2) {
+            var run = (j2.workflow_runs || [])[0];
+            if (run && Date.parse(run.created_at) >= t0 - 60e3) { S.set("syncRun", { id: run.id, t: t0, before: before }); progress(run, t0); watch(run.id, t0, before); }
+            else if (n < 10) setTimeout(function () { find(n + 1); }, 3000);
+            else overlay('<h3>부탁은 보냈어요</h3><p>실행이 곧 시작될 거예요. 몇 분 뒤 다시 열어 주세요.</p><button class="btn block" data-sy="close">닫기</button>');
+          });
+        };
+        find(0);
+      });
+    }).catch(function (code) {
+      if (code === 401 || code === 403 || code === 404) setupView("열쇠가 맞지 않거나 기한이 지났어요. 새 열쇠를 넣어 주세요.");
+      else overlay('<h3>연결하지 못했어요</h3><p>인터넷 연결을 확인하고 다시 눌러 주세요.</p><button class="btn block" data-sy="close">닫기</button>');
+    });
+  };
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-act=syncnow]"); if (b) { e.preventDefault(); e.stopPropagation(); S.syncNow(); } }, true);
+  // 받는 중에 페이지를 다시 열면 이어서 보여 줘요
+  setTimeout(function () { var r = S.get("syncRun", null); if (r && ghKey() && Date.now() - r.t < 40 * 60e3) S.syncNow(); else if (r) S.set("syncRun", null); }, 1500);
+
   S.toast = function (msg) {
     var el = document.getElementById("toast");
     if (!el) { el = document.createElement("div"); el.id = "toast"; el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }

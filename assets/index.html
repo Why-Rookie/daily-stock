@@ -17,7 +17,7 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=20">
+<link rel="stylesheet" href="core.css?v=21">
 <style>
   html { font-size: 19px; }
   html.bigger { font-size: 23px; }
@@ -110,7 +110,7 @@
 <header class="appbar"><div class="in" id="bar"></div></header>
 <main class="wrap" id="app"><p class="loading">가격을 불러오는 중이에요…</p></main>
 
-<script src="core.js?v=20"></script>
+<script src="core.js?v=21"></script>
 <script>
 (function () {
   "use strict";
@@ -199,16 +199,11 @@
         (S.canSpeak ? '<button class="btn block listen" id="sayOne">🔊 소리로 듣기</button>' : "") + "</div>";
       h += '<div class="card"><div class="card-h"><h2>가격 흐름</h2></div><div class="card-b">' +
         '<div class="seg-wrap"><div class="seg" id="per">' + S.PERIODS.map(function (p) { return '<button data-d="' + p[1] + '"' + (p[1] === detailDays ? ' class="on"' : "") + ">" + p[0] + "</button>"; }).join("") + "</div></div>" +
-        '<div class="chart" id="chart"></div><div class="readout" id="ro"></div></div></div>';
+        '<div class="chart" id="chart"></div><div class="readout" id="ro"></div><div id="bbx"></div></div></div>';
       h += '<div class="card"><div class="card-h"><h2>앞으로 예상</h2><span class="sub" style="font-size:.85em">7일 · 한 달</span></div><div class="card-b">' + S.fcHTML(it) + "</div></div>";
       if (!it.lite) h += '<div class="card"><div class="card-h"><h2>크게 오를 가능성</h2></div><div class="card-b">' + S.growthHTML(it) + "</div></div>";
       h += '<div class="card"><div class="card-h"><h2>숫자로 보기</h2></div><div class="card-b">' + S.rangeHTML(it) + S.statsHTML(it) + "</div></div>";
-      var b = S.buys()[code] || {};
-      h += '<div class="card"><div class="card-h"><h2>내가 산 가격</h2></div><div class="card-b">' +
-        '<div class="buy-f"><label>산 가격(' + (it.cur === "KRW" ? "원" : "달러") + ')<input id="bp" inputmode="decimal" value="' + (b.p || "") + '" placeholder="예: ' + (it.cur === "KRW" ? "50,000" : "120.5") + '"></label>' +
-        '<label>몇 주<input id="bq" inputmode="decimal" value="' + (b.q || "") + '" placeholder="예: 10"></label></div>' +
-        '<div class="acts" style="margin-top:0"><button class="btn pri" id="bSave">저장</button><button class="btn" id="bDel">지우기</button></div>' +
-        '<div class="stats" id="mine" style="margin-top:.5em"></div></div></div>';
+      h += '<div class="card"><div class="card-h"><h2>내가 산 가격</h2><span class="sub" style="font-size:.85em">평균단가</span></div><div class="card-b">' + S.buyFormHTML(it) + "</div></div>";
       h += '<a class="btn block soft" href="#/sim/buy/' + encodeURIComponent(code) + '" style="margin-top:.85em">🧪 이 종목 모의로 사 보기</a>';
       if (!it.lite) h += '<div class="card"><div class="card-h"><h2>관련 뉴스</h2><span class="sub" style="font-size:.85em">누르면 기사가 열려요</span></div><div class="card-b">' + S.newsHTML(it.news) +
         ((it.news_en || []).length ? '<details class="more"><summary>해외 뉴스(번역) ' + it.news_en.length + "개 보기 ›</summary>" + S.newsHTML(it.news_en) + "</details>" : "") + "</div></div>";
@@ -235,8 +230,17 @@
       }
     };
     if (it.error) return;
-    var draw = function () { S.chart(document.getElementById("chart"), it, detailDays, { readout: document.getElementById("ro"), fs: 14 }); };
+    var bbSt = S.get("dadBB", { on: false, n: 20 });
+    var draw = function () {
+      document.getElementById("bbx").innerHTML = S.bbBar(it, bbSt);
+      S.chart(document.getElementById("chart"), it, detailDays, { readout: document.getElementById("ro"), fs: 14, bb: bbSt.on ? bbSt.n : 0, avg: (S.buys()[code] || {}).p });
+    };
     draw();
+    document.getElementById("bbx").onclick = function (e) {
+      var bt = e.target.closest("button"); if (!bt) return;
+      if (bt.hasAttribute("data-bb")) bbSt.on = !bbSt.on; else if (bt.hasAttribute("data-bbn")) bbSt.n = +bt.getAttribute("data-bbn"); else return;
+      S.set("dadBB", bbSt); draw();
+    };
     document.getElementById("per").onclick = function (e) {
       var b = e.target.closest("button"); if (!b) return;
       detailDays = +b.getAttribute("data-d"); S.set("dadPer", detailDays);
@@ -245,18 +249,7 @@
     };
     var so = document.getElementById("sayOne");
     if (so) so.onclick = function () { S.speak(S.sayText(it), so); };
-    var mine = document.getElementById("mine");
-    var showMine = function () { mine.innerHTML = S.mineHTML(it); };
-    showMine();
-    var num = function (id) { return parseFloat(String(document.getElementById(id).value).replace(/[^\d.]/g, "")); };
-    document.getElementById("bSave").onclick = function () {
-      var p = num("bp"), q = num("bq");
-      if (!(p > 0)) { S.toast("산 가격을 숫자로 넣어 주세요"); return; }
-      S.setBuy(code, p, q); showMine(); S.toast("저장했어요");
-    };
-    document.getElementById("bDel").onclick = function () {
-      S.setBuy(code, 0); document.getElementById("bp").value = ""; document.getElementById("bq").value = ""; showMine(); S.toast("지웠어요");
-    };
+    S.bindBuy(it, draw);
   }
 
   /* ---------- 첫 화면 카드를 누르면 나오는 화면 ---------- */

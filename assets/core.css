@@ -428,3 +428,33 @@ details[open] > summary .ev-more::after { content: " ⌄"; }
 
 .sec-ed { float: right; font-size: .78em; font-weight: 800; color: var(--text); text-decoration: none; border: 1.5px solid var(--text); border-radius: 999px; padding: .15em .7em; margin-top: -.1em; }
 .big-add { font-size: 1.1em; padding: .8em; }
+
+/* 볼린저밴드 */
+.bb-bar { display: flex; flex-wrap: wrap; gap: .35em; margin-top: .55em; align-items: center; }
+.bb-bar button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .3em .8em; font-weight: 700; color: var(--sub); font-size: .88em; }
+.bb-bar button.on { background: var(--text); border-color: var(--text); color: #fff; }
+.bb-bar .bb-on { font-weight: 800; color: var(--text); }
+.bb-help { background: var(--brand-ll); border-radius: 12px; padding: .55em .75em; margin-top: .5em; }
+.bb-pic { width: 200px; max-width: 70%; height: auto; display: block; }
+.bb-now { margin-top: .45em; font-size: .9em; }
+.bb-track { position: relative; height: .7em; border-radius: 999px; background: linear-gradient(90deg, #1e6fe8 0%, #dcdcdc 30%, #dcdcdc 70%, #e42939 100%); margin-bottom: .35em; }
+.bb-track i { position: absolute; top: -.25em; width: 1.2em; height: 1.2em; margin-left: -.6em; border-radius: 50%; background: #fff; border: 3px solid #111; }
+.add-buy { margin-top: .6em; }
+.add-buy summary { cursor: pointer; font-weight: 800; }
+
+/* 지금 받기 */
+.sync { flex-wrap: wrap; }
+.sync > div { flex: 1; min-width: 10em; }
+.sync-btn { flex: none; border: 1.5px solid var(--text); background: #fff; color: var(--text); border-radius: 999px; padding: .35em .85em; font-weight: 800; font-size: .88em; }
+.sync.in-hero .sync-btn { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.5); }
+.sy-ov { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 1em; }
+.sy-ov[hidden] { display: none; }
+.sy-box { position: relative; background: #fff; color: var(--text); border-radius: 18px; padding: 1.2em 1.2em 1em; width: 100%; max-width: 26em; max-height: 90vh; overflow: auto; }
+.sy-box h3 { margin: 0 1.5em .6em 0; font-size: 1.15em; }
+.sy-box p { line-height: 1.55; margin: .4em 0; }
+.sy-box input { width: 100%; box-sizing: border-box; font: inherit; padding: .65em .8em; border: 1px solid var(--line); border-radius: 10px; margin: .4em 0 .6em; }
+.sy-box hr { border: 0; border-top: 1px solid var(--line2); margin: .9em 0 .5em; }
+.sy-x { position: absolute; top: .6em; right: .6em; border: 0; background: none; font-size: 1.2em; color: var(--mute); }
+.sy-bar { height: .7em; background: #ececec; border-radius: 999px; overflow: hidden; margin: .4em 0 .6em; }
+.sy-bar i { display: block; height: 100%; background: #111; border-radius: 999px; transition: width .5s; }
+.sy-warn { color: #b26a00; font-weight: 700; }
