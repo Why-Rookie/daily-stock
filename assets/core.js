@@ -365,7 +365,7 @@
     var rows = list.map(function (n) {
       var b = S.bbands(it, n); if (b.up[k] == null || !(b.up[k] > b.dn[k])) return "";
       var pos = Math.max(0, Math.min(1, (last - b.dn[k]) / (b.up[k] - b.dn[k])));
-      var word = pos >= 0.8 ? "위 끝 근처 · 짧게 많이 오른 편" : pos <= 0.2 ? "아래 끝 근처 · 짧게 많이 내린 편" : "가운데쯤 · 보통";
+      var word = pos >= 0.9 ? "위 끝 근처 · 짧게 많이 오른 편" : pos >= 0.65 ? "위쪽 · 오른 편" : pos <= 0.1 ? "아래 끝 근처 · 짧게 많이 내린 편" : pos <= 0.35 ? "아래쪽 · 내린 편" : "가운데쯤 · 보통";
       return '<div class="bb-now"><span class="bb-k"><i style="background:' + S.BB_COL[n] + '"></i>' + n + '일</span><div class="bb-track"><i style="left:' + Math.round(pos * 100) + "%;border-color:" + S.BB_COL[n] + '"></i></div><b>' + word + "</b></div>";
     }).join("");
     return h + '<div class="bb-help"><div class="bb-row"><svg class="bb-pic" viewBox="0 0 120 60" aria-hidden="true">' +
