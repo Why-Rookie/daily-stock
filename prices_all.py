@@ -4,8 +4,9 @@ prices_all.py  ―  전체 상장 종목(기록/전체종목.json)의 최근 1�
 
 - 종목목록.txt·종목후보.txt 종목은 build_site.py 가 예상·뉴스까지 자세히 계산하므로 여기선 뺍니다.
 - 나머지 종목은 가격과 그래프만 보여 주는 용도라, 가볍게 종가만 받습니다.
-- 저녁 실행(한국 장 마감 뒤)은 국내, 아침 실행(미국 장 마감 뒤)은 미국 종목을 새로 받고,
-  다른 쪽은 지난번 페이지(gh-pages)에 있던 것을 그대로 씁니다(없으면 같이 받음).
+- 마지막 장 마감 가격을 아직 못 받은 시장(국내·미국)을 새로 받습니다. 예약이 늦게 돌아도 밀린 쪽을 받아요.
+  둘 다 받아 두었으면 오후 3시 전에는 미국, 그 뒤에는 국내를 다시 받습니다.
+  새로 받지 않는 쪽은 지난번 페이지(gh-pages)에 있던 것을 그대로 씁니다(없으면 같이 받음).
 - 휴대폰은 아버님 목록에 있는 종목이 든 묶음 파일만 내려받습니다. 아버님이 고른 종목은 밖으로 보내지 않아요.
 
 사용: python prices_all.py [kr|us|both|auto]   (지난 파일은 site_prev/px 에 있으면 씁니다)
@@ -26,6 +27,7 @@ import pandas as pd
 import yfinance as yf
 
 from build_site import read_list
+from should_run import read_got, stale
 
 logging.getLogger("yfinance").setLevel(logging.CRITICAL)
 warnings.filterwarnings("ignore")
@@ -103,8 +105,6 @@ def write(market, got):
 
 def main():
     want = (sys.argv[1] if len(sys.argv) > 1 else "auto").lower()
-    if want == "auto":
-        want = "us" if datetime.now(KST).hour < 15 else "kr"
     if not os.path.exists(UNI):
         print("전체 종목 목록이 아직 없어요.")
         return
@@ -112,19 +112,33 @@ def main():
         uni = json.load(f)
     core = {code.split(".")[0] for code, *_ in read_list()}
     os.makedirs(OUT, exist_ok=True)
+    # 시장마다 마지막으로 받은 시각 (should_run.py 가 이걸 보고 밀린 가격이 있는지 정함)
+    try:
+        with open(os.path.join(PREV, "meta.json"), encoding="utf-8") as f:
+            got_at = read_got(json.load(f))
+    except (OSError, ValueError):
+        got_at = {}
+    now = datetime.now(KST)
+    if want == "auto":
+        wants = stale(now, got_at) or ["us" if now.hour < 15 else "kr"]
+    else:
+        wants = ["kr", "us"] if want == "both" else [want]
     meta = {"updated_kst": datetime.now(KST).isoformat(), "nb": NB, "list": uni.get("updated"), "count": {}}
     for market in ("kr", "us"):
         rows = [x for x in uni["rows"] if (x[2] in ("KS", "KQ")) == (market == "kr") and x[0] not in core]
         prev = [f for f in os.listdir(PREV) if f.startswith(market + "-")] if os.path.isdir(PREV) else []
-        if want not in (market, "both") and prev:
+        if market not in wants and prev:
             for f in prev:
                 shutil.copy(os.path.join(PREV, f), os.path.join(OUT, f))
             print(f"{market}: 지난번 파일 {len(prev)}개 그대로 씀")
             meta["count"][market] = "prev"
             continue
         print(f"{market}: {len(rows)}개 종목 받기", flush=True)
+        began = datetime.now(KST)
         got = fetch(market, rows)
         n = len(got)
+        if n:
+            got_at[market] = began
         # 이번에 못 받은 종목은 지난번 가격으로 채움
         keep = {x[0] for x in rows}
         for f in prev:
@@ -142,6 +156,7 @@ def main():
         write(market, got)
         meta["count"][market] = n
         print(f"{market}: 가격 {n}/{len(rows)}개", flush=True)
+    meta["got"] = {m: t.isoformat() for m, t in got_at.items()}
     with open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False)
     # 화면에서 찾기용 전체 목록(코드, 이름, 시장, 종류)
