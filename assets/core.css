@@ -438,9 +438,15 @@ details[open] > summary .ev-more::after { content: " ⌄"; }
 .bb-row { display: flex; align-items: center; gap: .7em; }
 .bb-pic { width: 110px; flex: none; height: auto; display: block; }
 .bb-key { font-size: .88em; font-weight: 800; display: grid; gap: .25em; }
-.bb-now { margin-top: .45em; font-size: .9em; }
-.bb-track { position: relative; height: .7em; border-radius: 999px; background: linear-gradient(90deg, #1e6fe8 0%, #dcdcdc 30%, #dcdcdc 70%, #e42939 100%); margin-bottom: .35em; }
-.bb-track i { position: absolute; top: -.25em; width: 1.2em; height: 1.2em; margin-left: -.6em; border-radius: 50%; background: #fff; border: 3px solid #111; }
+.bb-rows { margin-top: .5em; display: grid; gap: .4em; }
+.bb-cap { font-size: .82em; color: var(--sub); font-weight: 700; }
+.bb-now { display: grid; grid-template-columns: 3.6em 1fr; gap: .15em .5em; align-items: center; font-size: .88em; }
+.bb-now b { grid-column: 2; font-weight: 700; }
+.bb-k { font-weight: 800; display: flex; align-items: center; gap: .3em; grid-row: span 2; }
+.bb-k i { width: .8em; height: .8em; border-radius: 3px; display: inline-block; }
+.bb-tip { font-size: .78em; color: var(--mute); }
+.bb-track { position: relative; height: .6em; border-radius: 999px; background: linear-gradient(90deg, #1e6fe8 0%, #dcdcdc 30%, #dcdcdc 70%, #e42939 100%); }
+.bb-track i { position: absolute; top: -.3em; width: 1.15em; height: 1.15em; margin-left: -.58em; border-radius: 50%; background: #fff; border: 3px solid #111; }
 .add-buy { margin-top: .6em; }
 .add-buy summary { cursor: pointer; font-weight: 800; }
 

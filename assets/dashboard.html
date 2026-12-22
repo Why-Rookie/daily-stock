@@ -11,7 +11,7 @@
 <script>try { localStorage.setItem("view", "me"); } catch (e) {}</script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=22">
+<link rel="stylesheet" href="core.css?v=23">
 <style>
   html { font-size: 15px; }
   .appbar .in { gap: .8em; flex-wrap: wrap; }
@@ -160,7 +160,7 @@
   <p class="foot" style="margin-top:1.4em">가격은 야후 파이낸스, 뉴스는 구글 뉴스와 야후 파이낸스에서 모아 국내 장 마감(평일 오후 4시 반쯤)과 미국 장 마감(화~토 아침 7시쯤) 뒤에 저절로 바뀌어요. 예상과 추천은 지난 기록을 세어 본 참고 숫자이고, 앞날을 약속하거나 투자를 권하는 것이 아니에요. 종목 목록, 즐겨찾기, 산 가격은 이 기기에만 저장돼요.</p>
 </div>
 
-<script src="core.js?v=22"></script>
+<script src="core.js?v=23"></script>
 <script>
 (function () {
   "use strict";
@@ -353,12 +353,12 @@
         '<button class="zr" id="zr"' + (zoom ? "" : " hidden") + '>전체 기간 보기</button>' +
         S.maHelp(it, per);
     };
-    var bbSt = S.get("dashBB", { on: false, n: 20 });
+    var bbSt = S.bbState("dashBB");
     var draw = function () {
       legend();
       document.getElementById("bbx").innerHTML = S.bbBar(it, bbSt);
       S.chart(document.getElementById("chart"), it, per, { readout: document.getElementById("ro"), fs: 12, tip: true, lines: lines, zoom: zoom,
-        bb: bbSt.on ? bbSt.n : 0, avg: (S.buys()[it.code] || {}).p,
+        bb: S.bbList(bbSt), avg: (S.buys()[it.code] || {}).p,
         onZoom: function (z) { zoom = z; draw(); } });
     };
     draw();
@@ -369,7 +369,7 @@
     };
     document.getElementById("bbx").onclick = function (e) {
       var bt = e.target.closest("button"); if (!bt) return;
-      if (bt.hasAttribute("data-bb")) bbSt.on = !bbSt.on; else if (bt.hasAttribute("data-bbn")) bbSt.n = +bt.getAttribute("data-bbn"); else return;
+      if (!S.bbClick(bbSt, bt)) return;
       S.set("dashBB", bbSt); draw();
     };
     document.getElementById("lg").onclick = function (e) {

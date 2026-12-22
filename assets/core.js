@@ -333,21 +333,47 @@
     return { mid: mid, up: up, dn: dn };
   };
   S.bbLabel = function (n) { return n === 5 ? "5일(1주일)" : n === 20 ? "20일(한 달)" : n === 60 ? "60일(석 달)" : n === 120 ? "120일(반년)" : n + "일"; };
-  // 볼린저밴드 고르는 줄 + 그림 설명 (켜짐이면 지금 띠 안 어디쯤인지도)
+  // 기간마다 다른 색 (오름 빨강·내림 파랑과 헷갈리지 않는 색)
+  S.BB_COL = { 5: "#8b5cf6", 10: "#0d9488", 20: "#f59e0b", 60: "#65a30d", 120: "#64748b" };
+  // 상태: { on: 켜짐, ns: [고른 기간들] } (예전 {n} 모양도 받아요)
+  S.bbState = function (key) {
+    var st = S.get(key, null) || { on: false, ns: [20] };
+    if (!st.ns) st.ns = st.n ? [st.n] : [20];
+    delete st.n; return st;
+  };
+  S.bbList = function (st) { return st.on ? S.BB_N.filter(function (n) { return st.ns.indexOf(n) >= 0; }) : []; };
+  S.bbClick = function (st, bt) {
+    if (bt.hasAttribute("data-bb")) { st.on = !st.on; if (st.on && !st.ns.length) st.ns = [20]; return true; }
+    if (bt.hasAttribute("data-bbn")) {
+      var n = +bt.getAttribute("data-bbn"), k = st.ns.indexOf(n);
+      if (k >= 0) st.ns.splice(k, 1); else st.ns.push(n);
+      if (!st.ns.length) st.on = false;
+      return true;
+    }
+    return false;
+  };
+  // 볼린저밴드 고르는 줄 + 그림 설명 (켜짐이면 지금 띠 안 어디쯤인지 기간마다)
   S.bbBar = function (it, st) {
     var h = '<div class="bb-bar"><button class="bb-on' + (st.on ? " on" : "") + '" data-bb="toggle" aria-pressed="' + !!st.on + '">' + (st.on ? "✓ " : "") + "볼린저밴드</button>";
-    if (st.on) h += S.BB_N.map(function (n) { return '<button class="bb-n' + (st.n === n ? " on" : "") + '" data-bbn="' + n + '">' + n + "일</button>"; }).join("");
+    if (st.on) h += S.BB_N.map(function (n) {
+      var on = st.ns.indexOf(n) >= 0, c = S.BB_COL[n];
+      return '<button class="bb-n' + (on ? " on" : "") + '" data-bbn="' + n + '" aria-pressed="' + on + '" style="' + (on ? "background:" + c + ";border-color:" + c + ";color:#fff" : "border-color:" + c + ";color:" + c) + '">' + (on ? "✓ " : "") + n + "일</button>";
+    }).join("") + '<span class="bb-tip">여러 개 골라도 돼요</span>';
     h += "</div>";
-    if (!st.on) return h;
-    var b = S.bbands(it, st.n), k = b.mid.length - 1, last = it.last != null ? it.last : (it.closes || [])[k], pos = null;
-    if (b.up[k] != null && b.up[k] > b.dn[k]) pos = Math.max(0, Math.min(1, (last - b.dn[k]) / (b.up[k] - b.dn[k])));
-    var word = pos == null ? "" : pos >= 0.8 ? "위쪽 끝 근처 · 짧게 많이 오른 편" : pos <= 0.2 ? "아래쪽 끝 근처 · 짧게 많이 내린 편" : "띠 가운데쯤 · 보통";
+    var list = S.bbList(st); if (!list.length) return h;
+    var k = (it.closes || []).length - 1, last = it.last != null ? it.last : (it.closes || [])[k];
+    var rows = list.map(function (n) {
+      var b = S.bbands(it, n); if (b.up[k] == null || !(b.up[k] > b.dn[k])) return "";
+      var pos = Math.max(0, Math.min(1, (last - b.dn[k]) / (b.up[k] - b.dn[k])));
+      var word = pos >= 0.8 ? "위 끝 근처 · 짧게 많이 오른 편" : pos <= 0.2 ? "아래 끝 근처 · 짧게 많이 내린 편" : "가운데쯤 · 보통";
+      return '<div class="bb-now"><span class="bb-k"><i style="background:' + S.BB_COL[n] + '"></i>' + n + '일</span><div class="bb-track"><i style="left:' + Math.round(pos * 100) + "%;border-color:" + S.BB_COL[n] + '"></i></div><b>' + word + "</b></div>";
+    }).join("");
     return h + '<div class="bb-help"><div class="bb-row"><svg class="bb-pic" viewBox="0 0 120 60" aria-hidden="true">' +
       '<path d="M4 12 C30 6 60 16 116 8 L116 50 C80 54 40 46 4 50 Z" fill="#111" fill-opacity=".07" stroke="#9a9a9a" stroke-width="1.2"/>' +
       '<path d="M4 34 C30 28 60 38 116 26" fill="none" stroke="#111" stroke-width="2.4"/></svg>' +
       '<div class="bb-key"><div class="up">▲ 띠 위 끝 = 짧게 많이 오름</div><div class="down">▼ 띠 아래 끝 = 짧게 많이 내림</div></div></div>' +
-      (pos == null ? "" : '<div class="bb-now"><div class="bb-track"><i style="left:' + Math.round(pos * 100) + '%"></i></div><b>지금: ' + word + "</b></div>") +
-      '<details class="ma-more"><summary>볼린저밴드가 뭔가요?</summary><p>' + S.esc(S.bbLabel(st.n)) + " 평균선 위아래로, 그 기간에 가격이 흔들린 폭의 두 배만큼 띠를 그렸어요. 가격은 대부분 이 띠 안에서 움직여요. 위 끝에 닿으면 짧은 기간에 많이 오른 것이고, 아래 끝에 닿으면 많이 내린 거예요. 다음에 오를지 내릴지 알려 주는 건 아니에요.</p></details></div>";
+      (rows ? '<div class="bb-rows"><div class="bb-cap">지금 가격은 띠 안 어디쯤?</div>' + rows + "</div>" : "") +
+      '<details class="ma-more"><summary>볼린저밴드가 뭔가요?</summary><p>고른 기간의 평균선 위아래로, 그 기간에 가격이 흔들린 폭의 두 배만큼 띠를 그렸어요. 색이 기간을 뜻해요. 가격은 대부분 띠 안에서 움직여요. 위 끝에 닿으면 짧은 기간에 많이 오른 것이고, 아래 끝에 닿으면 많이 내린 거예요. 짧은 기간 띠는 좁고 빨리 움직이고, 긴 기간 띠는 넓고 느려요. 다음에 오를지 내릴지 알려 주는 건 아니에요.</p></details></div>';
   };
   S.linesFor = function (days) {
     var k = days <= 21 ? ["ma5"] : days <= 63 ? ["ma5", "ma20"] : ["ma20", "ma60"];
@@ -371,12 +397,12 @@
     });
     var all = c.filter(function (v) { return v != null; });
     lines.forEach(function (l) { l.v.forEach(function (v) { if (v != null) all.push(v); }); });
-    var bb = null;
-    if (opts.bb) {
-      var bf = S.bbands(it, opts.bb), sl = function (a) { return a.slice(N0 + z0, N0 + z1 + 1); };
-      bb = { n: opts.bb, mid: sl(bf.mid), up: sl(bf.up), dn: sl(bf.dn) };
-      bb.up.forEach(function (v) { if (v != null) all.push(v); }); bb.dn.forEach(function (v) { if (v != null) all.push(v); });
-    }
+    var bbs = [].concat(opts.bb || []).filter(Boolean).map(function (bn) {
+      var bf = S.bbands(it, bn), sl = function (a) { return a.slice(N0 + z0, N0 + z1 + 1); };
+      var o = { n: bn, col: S.BB_COL[bn] || "#8a8a8a", mid: sl(bf.mid), up: sl(bf.up), dn: sl(bf.dn) };
+      o.up.forEach(function (v) { if (v != null) all.push(v); }); o.dn.forEach(function (v) { if (v != null) all.push(v); });
+      return o;
+    });
     var avg = opts.avg > 0 ? opts.avg : null;
     if (avg) all.push(avg);
     var lo = Math.min.apply(null, all), hi = Math.max.apply(null, all);
@@ -405,13 +431,15 @@
     }
     g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + Y(first).toFixed(1) + '" y2="' + Y(first).toFixed(1) + '" stroke="#bdbdbd" stroke-dasharray="3 4"/>';
     g += '<polygon fill="url(#' + gid + ')" points="' + X(0).toFixed(1) + "," + (H - PB) + " " + pts + " " + X(n - 1).toFixed(1) + "," + (H - PB) + '"/>';
-    if (bb) {   // 볼린저밴드: 위아래 선 사이를 옅게 칠하고 가운데는 점선
+    // 볼린저밴드: 기간마다 색이 달라요. 여러 개면 띠를 더 옅게, 가운데 점선은 하나일 때만
+    var fo = bbs.length > 1 ? 0.045 : 0.09;
+    bbs.forEach(function (bb) {
       var upS = [], dnS = [];
       bb.up.forEach(function (v, i) { if (v != null && bb.dn[i] != null) { upS.push(X(i).toFixed(1) + "," + Y(v).toFixed(1)); dnS.unshift(X(i).toFixed(1) + "," + Y(bb.dn[i]).toFixed(1)); } });
-      if (upS.length > 1) g += '<polygon fill="#111" fill-opacity=".07" points="' + upS.join(" ") + " " + dnS.join(" ") + '"/>';
-      [bb.up, bb.dn].forEach(function (a) { poly(a).forEach(function (seg) { g += '<polyline fill="none" stroke="#8a8a8a" stroke-width="1.2" points="' + seg.join(" ") + '"/>'; }); });
-      poly(bb.mid).forEach(function (seg) { g += '<polyline fill="none" stroke="#8a8a8a" stroke-width="1.2" stroke-dasharray="2 3" points="' + seg.join(" ") + '"/>'; });
-    }
+      if (upS.length > 1) g += '<polygon fill="' + bb.col + '" fill-opacity="' + fo + '" points="' + upS.join(" ") + " " + dnS.join(" ") + '"/>';
+      [bb.up, bb.dn].forEach(function (a) { poly(a).forEach(function (seg) { g += '<polyline fill="none" stroke="' + bb.col + '" stroke-width="1.4" stroke-opacity=".9" points="' + seg.join(" ") + '"/>'; }); });
+      if (bbs.length === 1) poly(bb.mid).forEach(function (seg) { g += '<polyline fill="none" stroke="' + bb.col + '" stroke-width="1.1" stroke-dasharray="2 3" points="' + seg.join(" ") + '"/>'; });
+    });
     if (avg) {   // 내 평균단가
       var ya = Y(avg).toFixed(1);
       g += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + ya + '" y2="' + ya + '" stroke="#f08c00" stroke-width="1.6" stroke-dasharray="6 3"/>' +
@@ -483,7 +511,7 @@
           h += '<div class="ct-r"><span><i style="border-color:' + l.col + (l.dash ? ";border-top-style:dashed" : "") + '"></i>' + l.name + "</span><b>" + (l.v[i] == null ? "-" : S.esc(S.price(it, l.v[i]))) + "</b></div>" +
             (span ? '<div class="ct-s">' + S.esc(span) + "</div>" : "");
         });
-        if (bb && bb.up[i] != null) h += '<div class="ct-r"><span>볼린저 위 끝</span><b>' + S.esc(S.price(it, bb.up[i])) + '</b></div><div class="ct-r"><span>볼린저 아래 끝</span><b>' + S.esc(S.price(it, bb.dn[i])) + "</b></div>";
+        bbs.forEach(function (bb) { if (bb.up[i] != null) h += '<div class="ct-r"><span><i style="border-color:' + bb.col + '"></i>' + bb.n + "일 띠</span><b>" + S.esc(S.price(it, bb.dn[i])) + "~" + S.esc(S.price(it, bb.up[i])) + "</b></div>"; });
         if (avg) { var ar = (c[i] / avg - 1) * 100; h += '<div class="ct-r"><span>내 평균단가 대비</span><b class="' + S.cls(ar) + '">' + S.arrow(ar) + " " + S.pct(ar) + "</b></div>"; }
         tip.innerHTML = h; tip.hidden = false;
         var tw = tip.offsetWidth || 160, left = q.px + 14;

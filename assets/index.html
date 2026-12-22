@@ -17,7 +17,7 @@
 </script>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="core.css?v=22">
+<link rel="stylesheet" href="core.css?v=23">
 <style>
   html { font-size: 19px; }
   html.bigger { font-size: 23px; }
@@ -110,7 +110,7 @@
 <header class="appbar"><div class="in" id="bar"></div></header>
 <main class="wrap" id="app"><p class="loading">가격을 불러오는 중이에요…</p></main>
 
-<script src="core.js?v=22"></script>
+<script src="core.js?v=23"></script>
 <script>
 (function () {
   "use strict";
@@ -230,15 +230,15 @@
       }
     };
     if (it.error) return;
-    var bbSt = S.get("dadBB", { on: false, n: 20 });
+    var bbSt = S.bbState("dadBB");
     var draw = function () {
       document.getElementById("bbx").innerHTML = S.bbBar(it, bbSt);
-      S.chart(document.getElementById("chart"), it, detailDays, { readout: document.getElementById("ro"), fs: 14, bb: bbSt.on ? bbSt.n : 0, avg: (S.buys()[code] || {}).p });
+      S.chart(document.getElementById("chart"), it, detailDays, { readout: document.getElementById("ro"), fs: 14, bb: S.bbList(bbSt), avg: (S.buys()[code] || {}).p });
     };
     draw();
     document.getElementById("bbx").onclick = function (e) {
       var bt = e.target.closest("button"); if (!bt) return;
-      if (bt.hasAttribute("data-bb")) bbSt.on = !bbSt.on; else if (bt.hasAttribute("data-bbn")) bbSt.n = +bt.getAttribute("data-bbn"); else return;
+      if (!S.bbClick(bbSt, bt)) return;
       S.set("dadBB", bbSt); draw();
     };
     document.getElementById("per").onclick = function (e) {
