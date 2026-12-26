@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오늘의 주가 · 대시보드</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<script>try { localStorage.setItem("view", "me"); } catch (e) {}</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="core.css?v=24">
+<style>
+  html { font-size: 15px; }
+  .appbar .in { gap: .8em; flex-wrap: wrap; }
+  .appbar .seg button { padding: .45em 1em; }
+  .q { font: inherit; border: 1px solid var(--line); border-radius: 10px; padding: .55em .9em; width: 15em; background: #fff; outline: none; }
+  .q:focus { border-color: var(--brand); background: #fff; }
+  .lnk { color: var(--brand-d); font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .page { max-width: 1600px; margin: 0 auto; padding: .8em .6em 3em; }
+
+  .kpis { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1fr; gap: .7em; }
+  .kpi { padding: 1em 1.15em; }
+  .kpi .l { color: var(--sub); font-size: .88em; font-weight: 600; }
+  .kpi .v { font-size: 1.55em; font-weight: 800; margin-top: .15em; letter-spacing: -.02em; }
+  .kpi .s { color: var(--mute); font-size: .85em; margin-top: .15em; }
+  .hero.kpi .l, .hero.kpi .s { color: rgba(255,255,255,.88); }
+
+  .main { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: .7em; margin-top: .7em; align-items: start; }
+  .panel { position: sticky; top: 4.6em; max-height: calc(100vh - 5.4em); overflow: auto; }
+
+  .tbl-h { display: flex; align-items: center; justify-content: space-between; gap: .6em; padding: .8em .7em .55em; flex-wrap: wrap; }
+  .tbl-h h2 { margin: 0; font-size: 1.1em; }
+  .chips { display: flex; gap: .35em; flex-wrap: wrap; }
+  .chips button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .3em .8em; font-weight: 700; color: var(--sub); font-size: .9em; }
+  .chips button.on { background: var(--text); border-color: var(--text); color: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  th { position: sticky; top: 0; background: #fafcfa; color: var(--sub); font-size: .82em; font-weight: 700; text-align: right; padding: .6em .4em; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; user-select: none; }
+  th:first-child, td:first-child { text-align: left; padding-left: .7em; }
+  th:last-child, td:last-child { padding-right: .6em; }
+  th.on { color: var(--brand-d); }
+  th .ar { font-size: .8em; margin-left: .2em; }
+  td { padding: .65em .4em; border-bottom: 1px solid var(--line2); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.r { cursor: pointer; }
+  tr.r:hover td { background: var(--brand-ll); }
+  tr.r.sel td { background: var(--brand-l); }
+  td .nm { font-weight: 700; display: block; max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
+  td .cd { color: var(--mute); font-size: .8em; }
+  td .pp { font-weight: 700; }
+  td.sp { width: 76px; }
+  tr.grp td { background: #f6f6f6; font-weight: 700; font-size: .88em; text-align: left; padding-top: .8em; }
+  .kd { border: 0; background: none; font: inherit; font-weight: 800; padding: 0 .1em; border-bottom: 2px dotted currentColor; }
+  .kpi-go { cursor: pointer; } .kpi-go:hover { box-shadow: 0 0 0 2px var(--text) inset; }
+  .lg { display: flex; flex-wrap: wrap; align-items: center; gap: .35em .5em; margin: -.1em 0 .45em; font-size: .85em; }
+  .lg button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .25em .7em; font-weight: 700; color: var(--mute); display: inline-flex; align-items: center; gap: .4em; }
+  .lg button i { display: inline-block; width: 1.4em; }
+  .lg button.on { color: var(--text); border-color: var(--text); }
+  .lg button:not(.on) i { opacity: .35; }
+  .lg .zr { margin-left: auto; color: var(--text); border-color: var(--text); }
+  .fxb { margin-top: .55em; border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.12); color: #fff; border-radius: 999px; padding: .25em .75em; font-weight: 700; font-size: .85em; }
+  .fxb:hover { background: rgba(255,255,255,.22); }
+  .gl { height: .5em; background: var(--line2); border-radius: 999px; margin: .4em 0 .2em; overflow: hidden; }
+  .gl i { display: block; height: 100%; border-radius: 999px; } .gl i.up { background: var(--up); } .gl i.down { background: var(--down); }
+  .bigs { display: flex; flex-wrap: wrap; gap: .3em; margin-top: .35em; }
+  .bg { border: 1px solid var(--line); border-radius: 999px; padding: .05em .55em; font-weight: 700; font-size: .95em; }
+  .posbar { display: inline-block; width: 64px; height: 6px; border-radius: 999px; background: #e6e6e6; position: relative; vertical-align: middle; }
+  .posbar i { position: absolute; top: -2px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--brand); }
+  .chips button.ed { background: var(--text); border-color: var(--text); color: #fff; font-size: .95em; padding: .4em 1em; }
+  .addbox { margin: .2em 0 .7em; border: 2px solid var(--text); border-radius: 14px; padding: .6em; background: var(--brand-ll); }
+  .aq { width: 100%; box-sizing: border-box; font-size: 1.05em; padding: .65em .8em; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+  .sg { max-height: 22em; overflow-y: auto; margin-top: .4em; }
+  .sg-r { display: flex; align-items: center; justify-content: space-between; gap: .6em; padding: .5em .3em; border-bottom: 1px solid var(--line2); }
+  .sg-r b { display: block; } .sg-r small { color: var(--mute); font-size: .82em; }
+  .sg-r .tg-btn { flex: none; padding: .4em .8em; }
+  .sg-n { margin: .5em .3em; font-size: .9em; }
+  .tg-btn { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: .25em .55em; font-weight: 800; color: var(--brand-d); }
+  .tg-btn.have { background: var(--brand-l); border-color: var(--brand-l); }
+  .fav { color: var(--gold); }
+  .tbl-wrap { overflow-x: auto; }
+  .tbl-f { padding: .8em .7em; color: var(--mute); font-size: .85em; }
+
+  /* 자세히 */
+  .dh { padding: 1em .9em .6em; }
+  .dh .top { display: flex; justify-content: space-between; align-items: flex-start; gap: .6em; }
+  .dh h1 { margin: 0; font-size: 1.45em; }
+  .dh .tg { color: var(--mute); font-size: .85em; }
+  .dh .big { font-size: 2.2em; font-weight: 800; letter-spacing: -.02em; margin-top: .3em; line-height: 1.1; }
+  .dh .chg { font-weight: 800; margin-top: .2em; }
+  .dh .won { color: var(--sub); font-size: .92em; }
+  .dbtns { display: flex; gap: .4em; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+  .dbtns .btn { padding: .45em .75em; font-size: .9em; }
+  .star.on { background: #111; border-color: #111; color: #fff; }
+  .sec { padding: .4em .9em 1.1em; }
+  .sec h3 { font-size: 1em; margin: 1em 0 .55em; display: flex; justify-content: space-between; align-items: center; gap: .5em; }
+  .sec h3 small { color: var(--mute); font-weight: 600; font-size: .85em; }
+  .two { display: grid; grid-template-columns: 1fr; gap: 0 1.2em; }
+  @media (min-width: 1500px) { .two { grid-template-columns: 1fr 1fr; } }
+  .buy-f { display: flex; gap: .5em; align-items: end; flex-wrap: wrap; }
+  .buy-f label { font-size: .82em; color: var(--sub); font-weight: 600; flex: 1; min-width: 7em; }
+  .buy-f input { width: 100%; font: inherit; padding: .5em .7em; border: 1px solid var(--line); border-radius: 9px; margin-top: .2em; }
+  .tabs { display: flex; gap: .2em; border-bottom: 1px solid var(--line); margin-bottom: .2em; }
+  .tabs button { border: 0; background: none; padding: .55em .8em; font-weight: 700; color: var(--sub); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tabs button.on { color: var(--text); border-color: var(--text); }
+  .placeholder { padding: 3em 1.5em; text-align: center; color: var(--sub); }
+  .vcol { max-width: 1100px; margin: 0 auto; }
+  .vcol .tabs2 { margin-top: .2em; }
+  .vcol h2.vt { font-size: 1.35em; margin: .3em 0 .7em; }
+  @media (min-width: 900px) { #vPicks .pk-list { grid-template-columns: 1fr 1fr; } .sim-sum { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1500px), (min-width: 700px) and (max-width: 1100px) { .panel .fc-two { grid-template-columns: 1fr 1fr; } }
+
+  @media (max-width: 1499px) { .wide { display: none; } }
+  @media (max-width: 1100px) {
+    .main { grid-template-columns: 1fr; }
+    .panel { position: static; max-height: none; overflow: visible; }
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .kpis .hero { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .3em 1em; padding: .8em 1em; }
+    .kpis .hero .sync { flex-basis: 100%; }
+    .kpis .hero .v { margin-top: 0; }
+    .kpis .hero .s { display: none; }
+    .kpis .hero .fxb { margin-top: 0; }
+  }
+  @media (max-width: 720px) {
+    .mid { display: none; }
+    .q { width: 100%; order: 5; }
+    .two { grid-template-columns: 1fr; }
+    .appbar .lnk { font-size: .9em; }
+    .page { padding: .8em .7em 3em; }
+    .kpi .v { font-size: 1.3em; }
+    td .nm { max-width: 8.5em; }
+  }
+</style>
+</head>
+<body>
+<header class="appbar"><div class="in">
+  <span class="brand"><img src="icon-192.png?v=3" alt="">오늘의 주가</span>
+  <div class="seg" id="nav"><button data-v="stocks" class="on">종목</button><button data-v="picks">추천</button><button data-v="sim">모의 투자</button></div>
+  <input class="q" id="q" type="search" placeholder="종목 이름이나 코드 찾기" autocomplete="off">
+  <span class="sp"></span>
+  <button class="btn soft" id="installBtn" hidden>📲 앱으로 설치</button>
+  <a class="lnk" href="./?view=dad">👴 큰 글씨 화면으로</a>
+</div></header>
+
+<div class="page">
+ <div id="vStocks">
+  <div class="kpis" id="kpis"></div>
+  <div class="main">
+    <div class="card">
+      <div class="tbl-h"><div class="seg" id="mode"><button data-m="my" class="on">내 종목</button><button data-m="all">전체 종목</button></div><div class="chips" id="chips"></div></div>
+      <div class="addbox" id="addBox" hidden></div>
+      <div class="tbl-wrap"><table><thead><tr id="thead"></tr></thead><tbody id="tbody"></tbody></table></div>
+      <div class="tbl-f" id="tblFoot"></div>
+    </div>
+    <div class="card panel" id="panel"><div class="placeholder">목록에서 종목을 누르면 여기에 그래프와 뉴스가 나와요.</div></div>
+  </div>
+ </div>
+ <div id="vPicks" class="vcol" hidden></div>
+ <div id="vSim" class="vcol" hidden></div>
+  <p class="foot" style="margin-top:1.4em">가격은 야후 파이낸스, 뉴스는 구글 뉴스와 야후 파이낸스에서 모아 국내 장 마감(평일 오후 4시 반쯤)과 미국 장 마감(화~토 아침 7시쯤) 뒤에 저절로 바뀌어요. 예상과 추천은 지난 기록을 세어 본 참고 숫자이고, 앞날을 약속하거나 투자를 권하는 것이 아니에요. 종목 목록, 즐겨찾기, 산 가격은 이 기기에만 저장돼요.</p>
+</div>
+
+<script src="core.js?v=24"></script>
+<script>
+(function () {
+  "use strict";
+  var E = S.esc;
+  var mode = S.get("dashMode", "my"), filter = "all", query = "";
+  var editing = false, addQ = "", sort = S.get("dashSort", { k: "", d: -1 }), sel = S.get("dashSel", null), per = S.get("dashPer", 126), newsTab = "ko";
+  var kf = "", zoom = null, lines = S.get("dashLines2", { ma5: true, ma20: true, ma60: false });
+  var KF = { up: "오늘 오른 종목", down: "오늘 내린 종목", big: "많이 움직인 종목", mine: "산 가격을 넣은 종목" };
+  if ([21, 63, 126, 260].indexOf(per) < 0) per = 126;
+  var narrow = function () { return window.matchMedia("(max-width: 1100px)").matches; };
+
+  var COLS = [
+    { k: "name", t: "종목" },
+    { k: "last", t: "현재가" },
+    { k: "pct", t: "오늘" },
+    { k: "m", t: "한 달", cls: "mid" },
+    { k: "y", t: "1년", cls: "mid" },
+    { k: "pos", t: "1년 위치", cls: "wide" },
+    { k: "fc", t: "한 달 뒤↑", cls: "mid" },
+    { k: "gs", t: "성장 점수", cls: "mid" },
+    { k: "sp", t: "한 달 흐름", cls: "mid", nosort: true },
+    { k: "tg", t: "", nosort: true }
+  ];
+  function val(it, k) {
+    if (k === "name") return it.name;
+    if (k === "pos") return S.yearPos(it);
+    if (k === "fc") return it.fc && it.fc.d30 ? it.fc.d30.p_up : null;
+    if (k === "gs") return it.g && it.g.score != null ? it.g.score : null;
+    if (k === "last") return it.last == null ? null : it.last * (it.cur === "USD" && it.fx ? it.fx : 1);
+    return it[k];
+  }
+  function rows() {
+    var base = mode === "my" ? S.myList().map(function (c) { return S.byCode[c]; }) : S.items.slice();
+    base = base.filter(function (it) { return S.match(it, query) && (mode === "my" || S.filterKind(it, filter)); });
+    if (kf) base = base.filter(function (it) {
+      if (it.error) return false;
+      if (kf === "up") return S.cls(it.pct) === "up";
+      if (kf === "down") return S.cls(it.pct) === "down";
+      if (kf === "big") return it.big;
+      if (kf === "mine") { var m = S.mine(it); return m && m.valueW != null; }
+      return true;
+    });
+    if (sort.k) {
+      base.sort(function (a, b) {
+        var x = val(a, sort.k), y = val(b, sort.k);
+        if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+        return (typeof x === "string" ? x.localeCompare(y, "ko") : x - y) * sort.d;
+      });
+    } else if (mode === "my") {
+      base.sort(function (a, b) { return S.isFav(b.code) - S.isFav(a.code); });
+    }
+    return base;
+  }
+
+  function kpis() {
+    var d = S.data, all = S.myList(), list = all.map(function (c) { return S.byCode[c]; }).filter(function (it) { return !it.error; });
+    var up = list.filter(function (it) { return S.cls(it.pct) === "up"; }).length, dn = list.filter(function (it) { return S.cls(it.pct) === "down"; }).length;
+    var avg = list.length ? list.reduce(function (s, it) { return s + it.pct; }, 0) / list.length : null;
+    var tot = 0, cost = 0, nb = 0;
+    list.forEach(function (it) { var m = S.mine(it); if (m && m.valueW != null) { tot += m.valueW; cost += m.valueW - m.gainW; nb++; } });
+    var big = list.filter(function (it) { return it.big; });
+    var fx = S.fxItem(), fl = list.length - up - dn;
+    var h = '<div class="hero kpi kpi-go" data-kf="all" title="내 종목 모두 보기">' + S.syncHTML("in-hero") + '<div class="v">📋 내 종목 ' + list.length + '개</div>' +
+      '<div class="s">' + (S.all ? "고를 수 있는 종목 " + S.comma(S.items.length + S.all.length, 0) + "개" : "자세히 보는 종목 " + S.items.length + "개, 전체 상장 종목도 찾을 수 있어요") + "</div>" +
+      '<button class="fxb" data-fx="1" title="달러 환율 자세히">💵 1달러 ' + (d.usd_krw ? S.comma(d.usd_krw, 1) + "원" : "-") + (fx ? ' <span>' + S.arrow(fx.pct) + " " + S.pct(Math.abs(fx.pct), 2).replace(/^[+−]/, "") + "</span>" : "") + " ›</button></div>";
+    h += '<div class="card kpi"><div class="l">오늘 오른 종목 / 내린 종목</div><div class="v"><button class="kd up" data-kf="up" title="오른 종목만 보기">▲ ' + up + '</button> <span class="mute">/</span> <button class="kd down" data-kf="down" title="내린 종목만 보기">▼ ' + dn + '</button></div>' +
+      '<div style="margin:.45em 0 .3em">' + S.splitBar(up, dn, fl) + '</div><div class="s">평균 <span class="' + S.cls(avg) + '">' + S.arrow(avg) + " " + S.pct(avg) + "</span> · 숫자를 누르면 그 종목만 보여요</div></div>";
+    var gain = tot - cost;
+    h += nb ? '<div class="card kpi kpi-go" data-kf="mine" title="산 가격을 넣은 종목만 보기"><div class="l">💰 내 평가 금액 (' + nb + '종목) ›</div><div class="v">' + S.won(tot) + '</div>' +
+              '<div class="gl"><i class="' + (gain >= 0 ? "up" : "down") + '" style="width:' + Math.min(100, Math.abs(cost ? gain / cost * 100 : 0) * 2 + 4).toFixed(0) + '%"></i></div>' +
+              '<div class="s">수익 <span class="' + S.cls(gain) + '">' + S.arrow(gain) + " " + (gain > 0 ? "+" : "") + S.won(gain) + " (" + S.pct(cost ? (tot / cost - 1) * 100 : null) + ")</span></div></div>"
+            : '<div class="card kpi"><div class="l">💰 내 평가 금액</div><div class="v mute">-</div><div class="s">종목을 눌러 산 가격과 주 수를 넣으면 계산돼요</div></div>';
+    h += '<div class="card kpi' + (big.length ? ' kpi-go" data-kf="big" title="많이 움직인 종목만 보기"' : '"') + '><div class="l">🔔 하루에 ' + d.mover_pct + '% 넘게 움직임' + (big.length ? " ›" : "") + '</div><div class="v">' + big.length + '개</div><div class="s bigs">' +
+      (big.length ? big.slice(0, 4).map(function (it) { return '<span class="bg ' + S.cls(it.pct) + '">' + E(it.name) + " " + S.arrow(it.pct) + S.pct(Math.abs(it.pct), 1).replace(/^[+−]/, "") + "</span>"; }).join("") : "크게 움직인 종목이 없어요") + "</div></div>";
+    document.getElementById("kpis").innerHTML = h;
+  }
+
+  function table() {
+    [].forEach.call(document.getElementById("mode").children, function (b) { b.classList.toggle("on", b.getAttribute("data-m") === mode); });
+    document.getElementById("chips").innerHTML = mode === "all"
+      ? [["all", "전체"], ["us", "미국 주식"], ["kr", "국내 주식"], ["etf", "ETF"]].map(function (f) { return '<button data-f="' + f[0] + '"' + (f[0] === filter ? ' class="on"' : "") + ">" + f[1] + "</button>"; }).join("")
+      : editing ? '<button class="on" data-act="done">✓ 다 했어요</button><button data-act="reset">처음 목록으로</button>'
+      : '<button class="ed" data-act="edit">✎ 종목 편집 (더하기·빼기)</button>';
+    addBox();
+    if (kf) document.getElementById("chips").innerHTML = '<button class="on" data-act="kf">' + KF[kf] + " ✕</button>" + document.getElementById("chips").innerHTML;
+    document.getElementById("thead").innerHTML = COLS.map(function (c) {
+      var on = sort.k === c.k;
+      return '<th class="' + (c.cls || "") + (on ? " on" : "") + '"' + (c.nosort ? "" : ' data-k="' + c.k + '"') + ">" + c.t + (on ? '<span class="ar">' + (sort.d > 0 ? "▲" : "▼") + "</span>" : "") + "</th>";
+    }).join("");
+    var rs = rows();
+    document.getElementById("tbody").innerHTML = rs.map(function (it) {
+      var have = S.inList(it.code), c = E(it.code);
+      var tg = '<button class="tg-btn' + (have ? " have" : "") + '" data-tg="' + c + '" title="' + (have ? "내 목록에서 빼기" : "내 목록에 더하기") + '">' + (have ? (mode === "my" ? "빼기" : "✓") : "＋") + "</button>";
+      if (mode === "my" && !editing) tg = "";
+      var name = '<span class="nm">' + (S.isFav(it.code) ? '<span class="fav">★</span> ' : "") + E(it.name) + '</span><span class="cd">' + E(S.tag(it)) + "</span>";
+      if (it.error) return '<tr class="r' + (sel === it.code ? " sel" : "") + '" data-c="' + c + '"><td>' + name + '</td><td colspan="8" class="mute" style="text-align:left">오늘은 가격을 못 받았어요</td><td>' + tg + "</td></tr>";
+      var pos = S.yearPos(it), won = S.inWon(it);
+      return '<tr class="r' + (sel === it.code ? " sel" : "") + '" data-c="' + c + '">' +
+        "<td>" + name + "</td>" +
+        '<td><span class="pp">' + E(S.price(it)) + "</span>" + (won ? '<br><span class="cd">' + E(won) + "</span>" : "") + "</td>" +
+        '<td><span class="chip ' + S.cls(it.pct) + '" style="min-width:4.6em;font-size:.9em">' + S.arrow(it.pct) + " " + S.pct(it.pct) + "</span></td>" +
+        '<td class="mid ' + S.cls(it.m) + '">' + S.pct(it.m, 1) + "</td>" +
+        '<td class="mid ' + S.cls(it.y) + '">' + S.pct(it.y, 1) + "</td>" +
+        '<td class="wide">' + (pos == null ? "-" : '<span class="posbar" title="' + Math.round(pos) + '%"><i style="left:' + pos.toFixed(0) + '%"></i></span>') + "</td>" +
+        '<td class="mid">' + (it.fc && it.fc.d30 ? '<b class="' + (it.fc.d30.p_up >= 0.5 ? "up" : "down") + '">' + Math.round(it.fc.d30.p_up * 100) + "%</b>" : "-") + "</td>" +
+        '<td class="mid">' + (it.g && it.g.score != null ? '<b class="' + S.gradeCls(it.g.grade) + '">' + it.g.score + "</b>" : "-") + "</td>" +
+        '<td class="mid sp" title="최근 한 달 흐름">' + S.spark(it, 21, 72, 26) + "</td>" +
+        "<td>" + tg + "</td></tr>";
+    }).join("") || '<tr><td colspan="10" class="mute" style="text-align:center;padding:2em">' + (mode === "my" ? (kf ? "여기에 해당하는 종목이 없어요." : "목록이 비어 있어요. 위 ‘전체 종목’에서 ＋를 눌러 더해 보세요.") : query ? "자세히 보는 종목 중엔 없어요." : "찾는 종목이 없어요.") + "</td></tr>";
+    if (mode === "all" && query) {
+      var more = S.all ? S.searchAll(query, filter, 25) : null;
+      document.getElementById("tbody").insertAdjacentHTML("beforeend", '<tr class="grp"><td colspan="10">다른 상장 종목 <span class="mute">· 더하면 가격과 그래프를 볼 수 있어요</span></td></tr>' +
+        (more == null ? '<tr><td colspan="10" class="mute" style="text-align:left">전체 종목 목록을 불러오는 중이에요…</td></tr>'
+          : more.length ? more.map(function (x) {
+            var have = S.inList(x[0]);
+            return '<tr class="lx"><td><span class="nm">' + E(S.dispName(x)) + '</span><span class="cd">' + E(S.rowTag(x)) + '</span></td><td colspan="8" class="mute" style="text-align:left">' + (have ? "내 목록에 있어요" : "") + '</td><td><button class="tg-btn' + (have ? " have" : "") + '" data-lx="' + E(x[0]) + '">' + (have ? "✓" : "＋") + "</button></td></tr>";
+          }).join("") : '<tr><td colspan="10" class="mute" style="text-align:left">이 이름으로 상장된 종목을 찾지 못했어요.</td></tr>'));
+      if (!S.all) S.loadAll().then(table).catch(function () {});
+    }
+    document.getElementById("tblFoot").textContent = mode === "my"
+      ? (editing ? "위 칸에서 찾아 ＋로 더하고, 표의 ‘빼기’로 뺄 수 있어요. 끝나면 ‘다 했어요’를 누르세요." : "종목을 누르면 그래프와 뉴스가 나와요. ‘종목 편집’을 누르면 종목을 더하거나 뺄 수 있어요. 이 목록은 같은 기기의 큰 글씨 화면과 같아요.")
+      : "＋를 누르면 내 목록에 더해지고, ✓를 다시 누르면 빠져요. 이름이나 코드로 찾으면 지금 상장된 모든 종목이 나와요(목록은 매주 월요일에 맞춰요). 이 표의 종목은 예상·뉴스까지, 그 밖의 종목은 가격과 그래프만 보여요.";
+  }
+
+  // 종목 편집: 한 글자만 쳐도 맞는 종목을 바로 보여 줘요
+  function addBox() {
+    var box = document.getElementById("addBox");
+    if (!(mode === "my" && editing)) { box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    if (!document.getElementById("aq")) {
+      box.innerHTML = '<input class="aq" id="aq" type="search" placeholder="＋ 더할 종목 찾기 (한 글자만 쳐도 돼요)" autocomplete="off"><div class="sg" id="sg"></div>';
+      var aq = document.getElementById("aq");
+      aq.value = addQ;
+      aq.oninput = function () { addQ = aq.value.trim(); sugg(); };
+      document.getElementById("sg").onclick = function (e) {
+        var b = e.target.closest("button[data-a]"); if (!b) return;
+        var c = b.getAttribute("data-a"), x = b.hasAttribute("data-l") ? (S.all || []).filter(function (r) { return r[0] === c; })[0] : null;
+        var nm = x ? S.dispName(x) : S.byCode[c].name;
+        if (S.inList(c)) { if (!confirm(nm + " 종목을 내 목록에서 뺄까요?")) return; S.removeCode(c); S.toast("목록에서 뺐어요"); kpis(); table(); return; }
+        b.disabled = true;
+        (x ? S.addLite(x) : Promise.resolve(S.addCode(c))).then(function () { S.toast(nm + " 더했어요"); kpis(); table(); });
+      };
+      setTimeout(function () { aq.focus(); }, 30);
+    }
+    sugg();
+  }
+  function sugg() {
+    var el = document.getElementById("sg"); if (!el) return;
+    if (!addQ) { el.innerHTML = '<p class="mute sg-n">이름이나 코드를 쳐 보세요. 예: ‘삼’만 쳐도 삼성전자가 나와요.</p>'; return; }
+    var a = S.searchItems(addQ).slice(0, 8), b = S.all ? S.searchAll(addQ, "", 15) : null;
+    var row = function (code, nm, tag, lite) {
+      var have = S.inList(code);
+      return '<div class="sg-r"><div><b>' + E(nm) + "</b><small>" + E(tag) + '</small></div><button class="tg-btn' + (have ? " have" : "") + '" data-a="' + E(code) + '"' + (lite ? " data-l" : "") + ">" + (have ? "✓ 있음" : "＋ 더하기") + "</button></div>";
+    };
+    el.innerHTML = a.map(function (it) { return row(it.code, it.name, S.tag(it), false); }).join("") +
+      (b == null ? '<p class="mute sg-n">전체 상장 종목을 불러오는 중이에요…</p>' : b.map(function (x) { return row(x[0], S.dispName(x), S.rowTag(x), true); }).join("")) +
+      (a.length || (b && b.length) ? "" : '<p class="mute sg-n">맞는 종목을 찾지 못했어요. 영어 이름이나 코드로도 찾아 보세요.</p>');
+    if (b == null) S.loadAll().then(sugg).catch(function () {});
+  }
+
+  function panel() {
+    var p = document.getElementById("panel");
+    if (sel === "__fx") { fxPanel(p); return; }
+    var it = sel && S.byCode[sel];
+    if (!it) { p.innerHTML = '<div class="placeholder">목록에서 종목을 누르면 여기에 그래프와 뉴스가 나와요.</div>'; return; }
+    var fav = S.isFav(it.code), have = S.inList(it.code), h = "";
+    h += '<div class="dh"><div class="top"><div><h1>' + E(it.name) + '</h1><div class="tg">' + E(S.tag(it)) + "</div></div>" +
+      '<div class="dbtns"><button class="btn star' + (fav ? " on" : "") + '" id="dFav">' + (fav ? "★ 즐겨찾기" : "☆ 즐겨찾기") + "</button>" +
+      '<button class="btn ' + (have ? "danger" : "pri") + '" id="dList">' + (have ? "목록에서 빼기" : "＋ 내 목록에") + "</button></div></div>";
+    if (it.error) { p.innerHTML = h + '<p class="empty-note">오늘은 가격을 받아 오지 못했어요.</p></div>'; bindPanel(it); return; }
+    h += '<div class="big num">' + E(S.price(it)) + "</div>" +
+      '<div class="chg ' + S.cls(it.pct) + '">' + E(S.diff(it)) + " (" + S.pct(it.pct) + ') <span class="mute" style="font-weight:600">· ' + E(it.when) + "</span></div>" +
+      (S.inWon(it) ? '<div class="won">약 ' + E(S.inWon(it)) + "</div>" : "") + "</div>";
+    h += '<div class="sec"><h3>가격 흐름 <span class="seg" id="per">' + S.PERIODS.map(function (x) { return '<button data-d="' + x[1] + '"' + (x[1] === per ? ' class="on"' : "") + ">" + x[0] + "</button>"; }).join("") + "</span></h3>" +
+      '<div class="lg" id="lg"></div><div id="bbx"></div>' +
+      '<div class="chart" id="chart"></div><div class="readout" id="ro"></div>';
+    h += '<h3>앞으로 예상 <small>7일 · 한 달</small></h3>' + S.fcHTML(it);
+    h += '<div class="two">' + (it.lite ? "" : '<div><h3>크게 오를 가능성</h3>' + S.growthHTML(it) + "</div>") + "<div><h3>숫자로 보기</h3>" + S.rangeHTML(it) + S.statsHTML(it) + "</div></div>";
+    h += '<h3>내가 산 가격 <small>평균단가</small></h3>' + S.buyFormHTML(it);
+    var nk = (it.news || []).length, ne = (it.news_en || []).length;
+    if (newsTab === "en" && !ne) newsTab = "ko";
+    if (it.lite) h += "</div>"; else h += '<h3>관련 뉴스 <small>누르면 원래 기사가 새 창에 열려요</small></h3>' +
+      '<div class="tabs" id="ntabs"><button data-t="ko"' + (newsTab === "ko" ? ' class="on"' : "") + ">국내 " + nk + "</button>" + (ne ? '<button data-t="en"' + (newsTab === "en" ? ' class="on"' : "") + ">해외(번역) " + ne + "</button>" : "") + "</div>" +
+      '<div id="nlist">' + S.newsHTML(newsTab === "en" ? it.news_en : it.news) + "</div></div>";
+    p.innerHTML = h;
+    bindPanel(it);
+    zoom = null;
+    var legend = function () {
+      document.getElementById("lg").innerHTML = S.linesFor(per).map(function (l) { return '<button data-l="' + l[0] + '" class="' + (lines[l[0]] ? "on" : "") + '" aria-pressed="' + !!lines[l[0]] + '"><i style="border-top:2px ' + (l[4] ? "dashed " : "solid ") + l[3] + '"></i>' + l[1] + "</button>"; }).join("") +
+        '<button class="zr" id="zr"' + (zoom ? "" : " hidden") + '>전체 기간 보기</button>' +
+        S.maHelp(it, per);
+    };
+    var bbSt = S.bbState("dashBB");
+    var draw = function () {
+      legend();
+      document.getElementById("bbx").innerHTML = S.bbBar(it, bbSt);
+      S.chart(document.getElementById("chart"), it, per, { readout: document.getElementById("ro"), fs: 12, tip: true, lines: lines, zoom: zoom,
+        bb: S.bbList(bbSt), avg: (S.buys()[it.code] || {}).p,
+        onZoom: function (z) { zoom = z; draw(); } });
+    };
+    draw();
+    document.getElementById("per").onclick = function (e) {
+      var bt = e.target.closest("button"); if (!bt) return;
+      per = +bt.getAttribute("data-d"); S.set("dashPer", per); zoom = null;
+      [].forEach.call(this.children, function (x) { x.classList.toggle("on", x === bt); }); draw();
+    };
+    document.getElementById("bbx").onclick = function (e) {
+      var bt = e.target.closest("button"); if (!bt) return;
+      if (!S.bbClick(bbSt, bt)) return;
+      S.set("dashBB", bbSt); draw();
+    };
+    document.getElementById("lg").onclick = function (e) {
+      if (e.target.closest("#zr")) { zoom = null; draw(); return; }
+      var bt = e.target.closest("button[data-l]"); if (!bt) return;
+      var k = bt.getAttribute("data-l"); lines[k] = !lines[k]; S.set("dashLines2", lines); draw();
+    };
+    var nt = document.getElementById("ntabs");
+    if (nt) nt.onclick = function (e) {
+      var bt = e.target.closest("button"); if (!bt) return;
+      newsTab = bt.getAttribute("data-t");
+      [].forEach.call(this.children, function (x) { x.classList.toggle("on", x === bt); });
+      document.getElementById("nlist").innerHTML = S.newsHTML(newsTab === "en" ? it.news_en : it.news);
+    };
+    S.bindBuy(it, function () { kpis(); draw(); });
+  }
+  function fxPanel(p) {
+    var fx = S.fxItem();
+    p.innerHTML = '<div class="dh">' + S.fxHTML() + "</div>" + (fx ? '<div class="sec"><h3>환율 흐름 <span class="seg" id="per">' + S.PERIODS.map(function (x) { return '<button data-d="' + x[1] + '"' + (x[1] === per ? ' class="on"' : "") + ">" + x[0] + "</button>"; }).join("") + "</span></h3>" +
+      '<div class="chart" id="chart"></div><div class="readout" id="ro"></div>' + S.fxStats() + "</div>" : "");
+    if (!fx) return;
+    zoom = null;
+    var draw = function () { S.chart(document.getElementById("chart"), fx, per, { readout: document.getElementById("ro"), fs: 12, tip: true, zoom: zoom, onZoom: function (z) { zoom = z; draw(); } }); };
+    draw();
+    document.getElementById("per").onclick = function (e) {
+      var bt = e.target.closest("button"); if (!bt) return;
+      per = +bt.getAttribute("data-d"); S.set("dashPer", per); zoom = null;
+      [].forEach.call(this.children, function (x) { x.classList.toggle("on", x === bt); }); draw();
+    };
+  }
+  function bindPanel(it) {
+    document.getElementById("dFav").onclick = function () {
+      var on = S.toggleFav(it.code); if (on) S.addCode(it.code);
+      S.toast(on ? "즐겨찾기에 넣었어요" : "즐겨찾기에서 뺐어요"); refresh();
+    };
+    document.getElementById("dList").onclick = function () { toggleList(it.code); };
+  }
+  function toggleList(c) {
+    var it = S.byCode[c];
+    if (S.inList(c)) {
+      if (!confirm(it.name + " 종목을 내 목록에서 뺄까요?")) return;
+      S.removeCode(c); S.toast("목록에서 뺐어요");
+    } else { S.addCode(c); S.toast(it.name + " 더했어요"); }
+    refresh();
+  }
+  function refresh() { kpis(); table(); panel(); }
+
+  /* ---------- 화면 고르기: 종목 / 추천 / 모의 투자 ---------- */
+  var view = "stocks", pickKey = S.get("dashPick", "d30");
+  function show(v) {
+    view = v;
+    [].forEach.call(document.getElementById("nav").children, function (b) { b.classList.toggle("on", b.getAttribute("data-v") === v); });
+    document.getElementById("vStocks").hidden = v !== "stocks";
+    document.getElementById("vPicks").hidden = v !== "picks";
+    document.getElementById("vSim").hidden = v !== "sim";
+    var want = v === "stocks" ? "" : "#/" + v;
+    if ((location.hash || "") !== want && !(v === "stocks" && /^#\/s\//.test(location.hash))) history.replaceState(null, "", want || location.pathname + location.search);
+    if (v === "picks") picks();
+    if (v === "sim") sim();
+    window.scrollTo(0, 0);
+  }
+  function picks() {
+    var el = document.getElementById("vPicks");
+    el.innerHTML = '<h2 class="vt">기간별 추천</h2><div class="tabs2" id="pt">' + S.PICK_TABS.map(function (t) { return '<button data-k="' + t[0] + '"' + (t[0] === pickKey ? ' class="on"' : "") + ">" + t[1] + "</button>"; }).join("") + "</div>" +
+      '<div style="margin-top:.9em">' + S.picksHTML(pickKey) + "</div>";
+  }
+  function sim() {
+    var el = document.getElementById("vSim");
+    S.simMount(el, '<h2 class="vt">모의 투자</h2>', null);
+  }
+  // 추천 이유 안의 ‘자세히 보기’는 종목 화면으로
+  document.getElementById("vSim").addEventListener("click", function (e) {
+    var a = e.target.closest("a.sp-go[data-c]");
+    if (a && S.byCode[a.getAttribute("data-c")]) { e.preventDefault(); show("stocks"); select(a.getAttribute("data-c")); }
+  });
+  document.getElementById("nav").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return; show(b.getAttribute("data-v"));
+  };
+  document.getElementById("vPicks").onclick = function (e) {
+    var t = e.target.closest("#pt button");
+    if (t) { pickKey = t.getAttribute("data-k"); S.set("dashPick", pickKey); picks(); return; }
+    var a = e.target.closest("a.pk[data-c]");
+    if (a && S.byCode[a.getAttribute("data-c")]) { e.preventDefault(); show("stocks"); select(a.getAttribute("data-c")); }
+  };
+  function select(c) {
+    sel = c; S.set("dashSel", c); table(); panel();
+    if (narrow()) document.getElementById("panel").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  document.getElementById("kpis").onclick = function (e) {
+    if (e.target.closest("[data-fx]")) { sel = "__fx"; S.set("dashSel", sel); table(); panel(); if (narrow()) document.getElementById("panel").scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    var b = e.target.closest("[data-kf]"); if (!b) return;
+    var k = b.getAttribute("data-kf");
+    if (k === "all") { kf = ""; query = ""; document.getElementById("q").value = ""; mode = "my"; S.set("dashMode", mode); table(); return; }
+    kf = kf === k ? "" : k;
+    if (kf && mode !== "my") { mode = "my"; S.set("dashMode", mode); }
+    table();
+    if (narrow()) document.querySelector(".main").scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  document.getElementById("mode").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    mode = b.getAttribute("data-m"); S.set("dashMode", mode); table();
+  };
+  document.getElementById("chips").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.getAttribute("data-act") === "kf") { kf = ""; table(); return; }
+    if (b.getAttribute("data-act") === "edit") { editing = true; kf = ""; table(); return; }
+    if (b.getAttribute("data-act") === "done") { editing = false; addQ = ""; table(); return; }
+    if (b.getAttribute("data-act") === "reset") {
+      if (!confirm("처음에 정해 둔 종목 목록으로 되돌릴까요?")) return;
+      S.resetList(); refresh(); return;
+    }
+    filter = b.getAttribute("data-f"); table();
+  };
+  document.getElementById("q").oninput = function () {
+    query = this.value.trim();
+    if (view !== "stocks") show("stocks");
+    if (query && mode === "my" && !rows().length) mode = "all";
+    table();
+  };
+  document.getElementById("thead").onclick = function (e) {
+    var th = e.target.closest("th[data-k]"); if (!th) return;
+    var k = th.getAttribute("data-k");
+    if (sort.k === k) { if (sort.d === -1 && k !== "name") sort.d = 1; else if (sort.d === 1 && k === "name") sort.d = -1; else sort = { k: "", d: -1 }; }
+    else sort = { k: k, d: k === "name" ? 1 : -1 };
+    S.set("dashSort", sort); table();
+  };
+  document.getElementById("tbody").onclick = function (e) {
+    var tg = e.target.closest("[data-tg]"); if (tg) { e.stopPropagation(); toggleList(tg.getAttribute("data-tg")); return; }
+    var lx = e.target.closest("[data-lx]");
+    if (lx) {
+      var c = lx.getAttribute("data-lx"), x = (S.all || []).filter(function (r) { return r[0] === c; })[0]; if (!x) return;
+      if (S.inList(c)) { if (!confirm(S.dispName(x) + " 종목을 내 목록에서 뺄까요?")) return; S.removeCode(c); S.toast("목록에서 뺐어요"); refresh(); return; }
+      lx.disabled = true;
+      S.addLite(x).then(function () { S.toast(S.dispName(x) + " 더했어요"); sel = c; S.set("dashSel", c); refresh(); });
+      return;
+    }
+    var tr = e.target.closest("tr[data-c]"); if (tr) select(tr.getAttribute("data-c"));
+  };
+
+  S.setupApp(document.getElementById("installBtn"));
+  S.load().then(function () {
+    var hm = location.hash.match(/^#\/s\/(.+)$/);
+    if (hm && S.byCode[decodeURIComponent(hm[1])]) sel = decodeURIComponent(hm[1]);
+    if (sel !== "__fx" && (!sel || !S.byCode[sel])) { var l = S.myList(); sel = l[0] || (S.items[0] && S.items[0].code); }
+    refresh();
+    if (location.hash === "#/picks") show("picks");
+    else if (location.hash === "#/sim") show("sim");
+    if (S.newDefs.length) S.toast(S.newDefs.map(function (c) { return S.byCode[c].name; }).join(", ") + " 종목이 목록에 새로 들어왔어요");
+  }).catch(function () {
+    document.getElementById("kpis").innerHTML = '<div class="card kpi" style="grid-column:1/-1"><div class="l">가격을 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.</div></div>';
+  });
+})();
+</script>
+</body>
+</html>

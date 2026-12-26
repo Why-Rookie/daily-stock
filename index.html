@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>오늘의 주가</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<script>
+  // 이 기기에서 마지막으로 고른 화면(큰 글씨 화면 / 대시보드)으로 엽니다
+  try {
+    if (/[?&]view=dad\b/.test(location.search)) localStorage.setItem("view", "dad");
+    else if (localStorage.getItem("view") === "me") location.replace("dashboard.html" + location.hash);
+  } catch (e) {}
+</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="core.css?v=24">
+<style>
+  html { font-size: 19px; }
+  html.bigger { font-size: 23px; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  .wrap { max-width: 640px; margin: 0 auto; padding: .9em .85em 2.5em; }
+  .appbar .in { max-width: 640px; padding: .6em .85em; }
+  .icon-btn { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: .45em .7em; font-weight: 800; min-width: 2.6em; }
+  .icon-btn.on { background: var(--brand-l); border-color: var(--brand); color: var(--brand-d); }
+  html, body { overflow-x: hidden; }
+  section + section, .card + .card, .hero + .card, .card + .btn, .btn + .btn, .acts { margin-top: .85em; }
+  h2.sec { font-size: 1.05em; margin: 1.3em .2em .5em; display: flex; align-items: center; justify-content: space-between; }
+  h2.sec small { font-size: .78em; color: var(--sub); font-weight: 600; }
+
+  /* 목록 */
+  .list { padding: .2em 0; }
+  .row { display: flex; align-items: center; gap: .7em; padding: .85em 1.05em; text-decoration: none; color: inherit; border-bottom: 1px solid var(--line2); }
+  .row:last-child { border-bottom: 0; }
+  .row:active { background: var(--brand-ll); }
+  .row .nm { flex: 1; min-width: 0; }
+  .row .nm b { display: block; font-size: 1.08em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .nm small { color: var(--mute); font-size: .78em; }
+  .row .pr { text-align: right; }
+  .row .rsp { flex: none; opacity: .9; }
+  @media (max-width: 360px) { .row .rsp { display: none; } }
+  .row .pr b { display: block; font-size: 1.08em; font-weight: 800; }
+  .row .pr .chg { font-size: .88em; font-weight: 700; }
+  .row .fav { color: var(--gold); margin-right: .15em; }
+  .row.err .pr { color: var(--mute); font-size: .9em; }
+  .acts { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; }
+  .acts .btn { padding: .85em .6em; font-size: 1em; margin: 0; }
+
+  .info4 { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; margin-top: .85em; }
+  .inf { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .55em; align-items: center; text-decoration: none; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--sh); padding: .8em .9em; }
+  .inf:active { background: var(--brand-ll); }
+  .inf-ic { grid-row: 1 / 3; font-size: 1.6em; line-height: 1; width: 1.3em; text-align: center; }
+  .inf b { font-size: 1.45em; font-weight: 800; line-height: 1.15; }
+  .inf .inf-u { font-size: .6em; margin-left: .1em; }
+  .inf small { color: var(--sub); font-size: .8em; }
+  .inf em { position: absolute; right: .6em; top: .45em; font-style: normal; color: var(--mute); font-size: 1.1em; }
+  .hero-sp { margin-top: .75em; } .hero-sp .split { height: .6em; }
+  .hero-sl { display: flex; justify-content: space-between; font-size: .85em; margin-top: .3em; opacity: .92; }
+  .hero .split i.fl { background: rgba(255,255,255,.45); }
+  .sum-pic { display: flex; gap: .9em; align-items: center; }
+  .sum-pic b { font-size: 1.1em; }
+  .movers { display: flex; flex-direction: column; gap: .4em; }
+  .mv { display: flex; justify-content: space-between; align-items: center; text-decoration: none; padding: .55em .8em; background: var(--gold-l); border-radius: 12px; font-weight: 700; }
+
+  /* 자세히 */
+  .back { border: 0; background: none; font-weight: 800; font-size: 1.05em; padding: .3em .2em; color: var(--text); }
+  .d-head { padding: 1.1em 1.15em 1em; }
+  .d-head .nm { display: flex; align-items: center; justify-content: space-between; gap: .5em; }
+  .d-head h1 { font-size: 1.35em; margin: 0; line-height: 1.25; }
+  .d-head .tg { color: var(--mute); font-size: .82em; margin-top: .15em; }
+  .d-head .big { font-size: 2.25em; font-weight: 800; letter-spacing: -.02em; margin-top: .35em; line-height: 1.1; }
+  .d-head .chg { font-size: 1.1em; font-weight: 800; margin-top: .25em; }
+  .d-head .won { color: var(--sub); margin-top: .2em; }
+  .star { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: .4em .7em; font-size: 1.05em; font-weight: 800; color: var(--mute); white-space: nowrap; }
+  .star.on { color: #fff; background: #111; border-color: #111; }
+  .listen { margin-top: .9em; }
+  .listen.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .seg-wrap { display: flex; justify-content: center; margin: .2em 0 .5em; }
+  .seg button { padding: .45em .95em; font-size: .95em; }
+  .buy-f { display: grid; grid-template-columns: 1fr 1fr; gap: .6em; margin: .4em 0 .7em; }
+  .buy-f label { font-size: .85em; color: var(--sub); font-weight: 600; }
+  .buy-f input { width: 100%; font: inherit; font-size: 1.05em; padding: .55em .7em; border: 1px solid var(--line); border-radius: 10px; margin-top: .2em; background: #fff; }
+  details.more summary { cursor: pointer; font-weight: 700; color: var(--brand-d); padding: .6em 0; list-style: none; }
+  details.more summary::-webkit-details-marker { display: none; }
+
+  /* 더하기 */
+  .search { width: 100%; font: inherit; font-size: 1.1em; padding: .75em 1em; border: 2px solid var(--brand); border-radius: 14px; background: #fff; outline: none; }
+  .filters { display: flex; gap: .4em; overflow-x: auto; margin: .7em 0 .3em; padding-bottom: .2em; }
+  .filters button { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .45em 1em; font-weight: 700; color: var(--sub); }
+  .filters button.on { background: var(--text); border-color: var(--text); color: #fff; }
+  .add-btn { flex: none; border: 0; border-radius: 10px; padding: .5em .85em; font-weight: 800; background: var(--brand); color: #fff; }
+  .add-btn.have { background: var(--line2); color: var(--sub); }
+  .row .tap { flex: 1; min-width: 0; display: flex; align-items: center; gap: .7em; text-decoration: none; color: inherit; }
+
+  /* 고치기 */
+  .ed { display: flex; gap: .3em; flex: none; }
+  .ed button { border: 1px solid var(--line); background: #fff; border-radius: 10px; width: 2.4em; height: 2.4em; font-weight: 800; }
+  .ed button.del { width: auto; padding: 0 .75em; color: var(--up); border-color: #f6c9ce; }
+  .ed button:disabled { opacity: .35; }
+
+  .foot { text-align: center; margin-top: 1.6em; }
+  .foot a { color: var(--brand-d); font-weight: 700; }
+  .loading { text-align: center; color: var(--sub); padding: 3em 1em; }
+</style>
+</head>
+<body>
+<header class="appbar"><div class="in" id="bar"></div></header>
+<main class="wrap" id="app"><p class="loading">가격을 불러오는 중이에요…</p></main>
+
+<script src="core.js?v=24"></script>
+<script>
+(function () {
+  "use strict";
+  var app = document.getElementById("app"), bar = document.getElementById("bar"), E = S.esc;
+  var root = document.documentElement;
+  if (S.get("bigText", false)) root.classList.add("bigger");
+  var addFilter = "all", addQuery = "", detailDays = S.get("dadPer", 63);
+
+  function chg(it) { return '<span class="chg ' + S.cls(it.pct) + '">' + S.arrow(it.pct) + " " + S.pct(Math.abs(it.pct)).replace(/^[+−]/, "") + "</span>"; }
+  function rowHTML(it) {
+    if (it.error) return '<a class="row err" href="#/s/' + encodeURIComponent(it.code) + '"><div class="nm"><b>' + E(it.name) + '</b><small>' + E(it.code) + '</small></div><div class="pr">오늘은 못 받았어요</div></a>';
+    var fav = S.isFav(it.code) ? '<span class="fav">★</span>' : "";
+    var hot = it.big ? ' <span class="tag hot">많이 움직임</span>' : "";
+    return '<a class="row" href="#/s/' + encodeURIComponent(it.code) + '"><div class="nm"><b>' + fav + E(it.name) + "</b><small>" + E(S.tag(it)) + hot + "</small></div>" +
+      '<span class="rsp">' + S.spark(it, 21, 54, 26) + "</span>" +
+      '<div class="pr"><b class="num">' + E(S.price(it)) + "</b>" + chg(it) + "</div></a>";
+  }
+  function barHome() {
+    bar.innerHTML = '<span class="brand"><img src="icon-192.png?v=3" alt="">오늘의 주가</span><span class="sp"></span>' +
+      '<button class="icon-btn' + (root.classList.contains("bigger") ? " on" : "") + '" id="bigBtn" aria-label="글씨 크기">가+</button>';
+    document.getElementById("bigBtn").onclick = function () {
+      var on = root.classList.toggle("bigger"); S.set("bigText", on); this.classList.toggle("on", on);
+      S.toast(on ? "글씨를 크게 했어요" : "글씨를 보통으로 했어요");
+    };
+  }
+  function barBack(title) {
+    bar.innerHTML = '<button class="back" id="backBtn">‹ 뒤로</button><span class="sp"></span><b>' + E(title || "") + '</b><span class="sp"></span><span style="width:3.2em"></span>';
+    document.getElementById("backBtn").onclick = goBack;
+  }
+  function goBack() { if (history.length > 1 && sessionStorage.getItem("inApp")) history.back(); else location.hash = "#/"; }
+
+  /* ---------- 첫 화면 ---------- */
+  function home() {
+    barHome();
+    var list = S.myList().map(function (c) { return S.byCode[c]; });
+    var favs = list.filter(function (it) { return S.isFav(it.code); });
+    var rest = list.filter(function (it) { return !S.isFav(it.code); });
+    var ok = list.filter(function (it) { return !it.error; });
+    var nUp = ok.filter(function (it) { return S.cls(it.pct) === "up"; }).length;
+    var nDn = ok.filter(function (it) { return S.cls(it.pct) === "down"; }).length;
+    var d = S.data, h = "";
+    var movers = ok.filter(function (it) { return it.big; }), fx = S.fxItem();
+    h += S.syncHTML() + '<div class="hero"><div class="l">오늘의 주가</div>' +
+      '<div class="v">내 종목 ' + list.length + "개</div>" +
+      '<div class="hero-sp">' + S.splitBar(nUp, nDn, ok.length - nUp - nDn) + '<div class="hero-sl"><span>▲ 오름 ' + nUp + "</span><span>▼ 내림 " + nDn + "</span></div></div></div>";
+    h += '<div class="info4">' +
+      '<a class="inf" href="#/up"><span class="inf-ic up">▲</span><b class="num up">' + nUp + '</b><small>오늘 오른 종목</small><em>›</em></a>' +
+      '<a class="inf" href="#/down"><span class="inf-ic down">▼</span><b class="num down">' + nDn + '</b><small>오늘 내린 종목</small><em>›</em></a>' +
+      '<a class="inf" href="#/big"><span class="inf-ic">🔔</span><b class="num">' + movers.length + '</b><small>' + d.mover_pct + '% 넘게 움직임</small><em>›</em></a>' +
+      '<a class="inf" href="#/fx"><span class="inf-ic">💵</span><b class="num">' + (d.usd_krw ? S.comma(d.usd_krw, 0) : "-") + '<span class="inf-u">원</span></b><small>1달러 ' + (fx ? '<span class="' + S.cls(fx.pct) + '">' + S.arrow(fx.pct) + "</span>" : "") + '</small><em>›</em></a></div>';
+    h += '<button class="btn block soft" id="installBtn" hidden>📲 휴대폰에 앱으로 설치하기</button>';
+    h += '<div class="tiles"><a class="tile" href="#/picks"><b>🏆 기간별 추천</b><small>7일·30일·1년·10년·20년 추천과 근거</small></a>' +
+      '<a class="tile" href="#/sim"><b>🧪 모의 투자</b><small>추천대로 샀다면 얼마가 됐는지</small></a></div>';
+
+    var edA = '<a class="sec-ed" href="#/edit">✎ 종목 편집</a>';
+    if (favs.length) h += '<h2 class="sec">⭐ 즐겨찾기 <small>' + favs.length + "개</small>" + edA + "</h2>" + '<div class="card list">' + favs.map(rowHTML).join("") + "</div>";
+    h += '<h2 class="sec">' + (favs.length ? "그 밖의 종목" : "내 종목") + " <small>" + rest.length + "개</small>" + (favs.length ? "" : edA) + "</h2>";
+    h += rest.length ? '<div class="card list">' + rest.map(rowHTML).join("") + "</div>" : '<div class="card card-b"><p class="empty-note">아래 ‘종목 더하기’를 눌러 보고 싶은 종목을 넣어 보세요.</p></div>';
+    h += '<div class="acts"><a class="btn pri" href="#/edit">✎ 종목 편집 (더하기·빼기)</a></div>';
+    if (S.canSpeak) h += '<button class="btn block listen" id="sayAll">🔊 전체 소리로 듣기</button>';
+    h += '<p class="foot">가격은 평일 오후 4시 반쯤, 화~토 아침 7시쯤 저절로 바뀌어요.<br>종목을 누르면 그래프와 뉴스를 볼 수 있어요.<br><br><a href="dashboard.html?view=me">📊 자세한 화면(대시보드)으로 바꾸기</a></p>';
+    app.innerHTML = h;
+    S.setupInstall(document.getElementById("installBtn"));
+    var sa = document.getElementById("sayAll");
+    if (sa) sa.onclick = function () {
+      var t = ["오늘의 주가입니다."].concat(favs.concat(rest).map(S.sayText));
+      S.speak(t, sa);
+    };
+  }
+
+  /* ---------- 자세히 ---------- */
+  function detail(code) {
+    var it = S.byCode[code];
+    if (!it) { location.hash = "#/"; return; }
+    barBack("");
+    var h = "", fav = S.isFav(code), inL = S.inList(code);
+    h += '<div class="card d-head"><div class="nm"><div><h1>' + E(it.name) + '</h1><div class="tg">' + E(S.tag(it)) + "</div></div>" +
+      '<button class="star' + (fav ? " on" : "") + '" id="favBtn" aria-pressed="' + fav + '">' + (fav ? "★ 즐겨찾기" : "☆ 즐겨찾기") + "</button></div>";
+    if (it.error) {
+      h += '<p class="empty-note">오늘은 이 종목 가격을 받아 오지 못했어요. 다음에 바뀔 때 다시 받아 와요.</p></div>';
+    } else {
+      h += '<div class="big num">' + E(S.price(it)) + "</div>" +
+        '<div class="chg ' + S.cls(it.pct) + '">전날보다 ' + E(S.diff(it)) + " (" + S.pct(it.pct) + ")</div>" +
+        (S.inWon(it) ? '<div class="won">우리 돈 약 ' + E(S.inWon(it)) + "</div>" : "") +
+        '<div class="mute" style="font-size:.85em;margin-top:.3em">' + E(it.when) + " 가격</div>" + S.syncHTML("sm") +
+        (S.canSpeak ? '<button class="btn block listen" id="sayOne">🔊 소리로 듣기</button>' : "") + "</div>";
+      h += '<div class="card"><div class="card-h"><h2>가격 흐름</h2></div><div class="card-b">' +
+        '<div class="seg-wrap"><div class="seg" id="per">' + S.PERIODS.map(function (p) { return '<button data-d="' + p[1] + '"' + (p[1] === detailDays ? ' class="on"' : "") + ">" + p[0] + "</button>"; }).join("") + "</div></div>" +
+        '<div class="chart" id="chart"></div><div class="readout" id="ro"></div><div id="bbx"></div></div></div>';
+      h += '<div class="card"><div class="card-h"><h2>앞으로 예상</h2><span class="sub" style="font-size:.85em">7일 · 한 달</span></div><div class="card-b">' + S.fcHTML(it) + "</div></div>";
+      if (!it.lite) h += '<div class="card"><div class="card-h"><h2>크게 오를 가능성</h2></div><div class="card-b">' + S.growthHTML(it) + "</div></div>";
+      h += '<div class="card"><div class="card-h"><h2>숫자로 보기</h2></div><div class="card-b">' + S.rangeHTML(it) + S.statsHTML(it) + "</div></div>";
+      h += '<div class="card"><div class="card-h"><h2>내가 산 가격</h2><span class="sub" style="font-size:.85em">평균단가</span></div><div class="card-b">' + S.buyFormHTML(it) + "</div></div>";
+      h += '<a class="btn block soft" href="#/sim/buy/' + encodeURIComponent(code) + '" style="margin-top:.85em">🧪 이 종목 모의로 사 보기</a>';
+      if (!it.lite) h += '<div class="card"><div class="card-h"><h2>관련 뉴스</h2><span class="sub" style="font-size:.85em">누르면 기사가 열려요</span></div><div class="card-b">' + S.newsHTML(it.news) +
+        ((it.news_en || []).length ? '<details class="more"><summary>해외 뉴스(번역) ' + it.news_en.length + "개 보기 ›</summary>" + S.newsHTML(it.news_en) + "</details>" : "") + "</div></div>";
+    }
+    h += inL ? '<button class="btn block danger" id="listBtn" style="margin-top:1em">내 목록에서 빼기</button>'
+             : '<button class="btn block pri" id="listBtn" style="margin-top:1em">＋ 내 목록에 더하기</button>';
+    app.innerHTML = h;
+    window.scrollTo(0, 0);
+
+    document.getElementById("favBtn").onclick = function () {
+      var on = S.toggleFav(code);
+      this.classList.toggle("on", on); this.setAttribute("aria-pressed", on); this.textContent = on ? "★ 즐겨찾기" : "☆ 즐겨찾기";
+      if (on && !S.inList(code)) { S.addCode(code); }
+      S.toast(on ? "즐겨찾기에 넣었어요" : "즐겨찾기에서 뺐어요");
+      if (on) { var lb = document.getElementById("listBtn"); lb.className = "btn block danger"; lb.textContent = "내 목록에서 빼기"; }
+    };
+    document.getElementById("listBtn").onclick = function () {
+      if (S.inList(code)) {
+        if (!confirm(it.name + " 종목을 내 목록에서 뺄까요?")) return;
+        S.removeCode(code); S.toast("목록에서 뺐어요"); goBack();
+      } else {
+        S.addCode(code); S.toast("내 목록에 더했어요");
+        this.className = "btn block danger"; this.textContent = "내 목록에서 빼기";
+      }
+    };
+    if (it.error) return;
+    var bbSt = S.bbState("dadBB");
+    var draw = function () {
+      document.getElementById("bbx").innerHTML = S.bbBar(it, bbSt);
+      S.chart(document.getElementById("chart"), it, detailDays, { readout: document.getElementById("ro"), fs: 14, bb: S.bbList(bbSt), avg: (S.buys()[code] || {}).p });
+    };
+    draw();
+    document.getElementById("bbx").onclick = function (e) {
+      var bt = e.target.closest("button"); if (!bt) return;
+      if (!S.bbClick(bbSt, bt)) return;
+      S.set("dadBB", bbSt); draw();
+    };
+    document.getElementById("per").onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      detailDays = +b.getAttribute("data-d"); S.set("dadPer", detailDays);
+      [].forEach.call(this.children, function (x) { x.classList.toggle("on", x === b); });
+      draw();
+    };
+    var so = document.getElementById("sayOne");
+    if (so) so.onclick = function () { S.speak(S.sayText(it), so); };
+    S.bindBuy(it, draw);
+  }
+
+  /* ---------- 첫 화면 카드를 누르면 나오는 화면 ---------- */
+  function moversPage(kind) {
+    var d = S.data, list = S.myList().map(function (c) { return S.byCode[c]; }).filter(function (it) { return it && !it.error; });
+    var title = kind === "up" ? "오늘 오른 종목" : kind === "down" ? "오늘 내린 종목" : "크게 움직인 종목";
+    barBack(title);
+    var sel = list.filter(function (it) { return kind === "up" ? S.cls(it.pct) === "up" : kind === "down" ? S.cls(it.pct) === "down" : it.big; });
+    sel.sort(function (a, b) { return kind === "down" ? a.pct - b.pct : Math.abs(b.pct) - Math.abs(a.pct); });
+    var n = list.length, k = sel.length, h = "";
+    h += '<div class="card card-b sum-pic">' + S.ring(n ? k / n : 0, kind === "down" ? "down" : kind === "up" ? "up" : "ink", k + "/" + n) +
+      '<div><b>내 종목 ' + n + "개 중 " + k + "개</b>" +
+      '<div class="sub">' + (kind === "up" ? "전날보다 값이 올랐어요." : kind === "down" ? "전날보다 값이 내렸어요." : "하루에 " + d.mover_pct + "% 넘게 오르거나 내렸어요.") + "</div></div></div>";
+    if (k) {
+      var avg = sel.reduce(function (s, it) { return s + it.pct; }, 0) / k;
+      h += '<h2 class="sec">' + (kind === "big" ? "많이 움직인 순서" : kind === "up" ? "많이 오른 순서" : "많이 내린 순서") + ' <small>평균 <span class="' + S.cls(avg) + '">' + S.arrow(avg) + " " + S.pct(Math.abs(avg), 1).replace(/^[+−]/, "") + "</span></small></h2>";
+      h += '<div class="card list">' + S.moveRows(sel, function (it) { return "#/s/" + encodeURIComponent(it.code); }) + "</div>";
+      h += '<p class="foot">막대가 길수록 많이 움직인 거예요. 종목을 누르면 그래프와 뉴스를 볼 수 있어요.</p>';
+    } else h += '<div class="card card-b"><p class="empty-note">' + (kind === "up" ? "오늘 오른 종목이 없어요." : kind === "down" ? "오늘 내린 종목이 없어요. 👍" : "오늘은 크게 움직인 종목이 없어요.") + "</p></div>";
+    app.innerHTML = h; window.scrollTo(0, 0);
+  }
+  function fxPage() {
+    barBack("달러 환율");
+    var fx = S.fxItem(), h = '<div class="card card-b">' + S.fxHTML() + "</div>";
+    if (fx) {
+      h += '<div class="card"><div class="card-h"><h2>환율 흐름</h2></div><div class="card-b"><div class="seg-wrap"><div class="seg" id="per">' + S.PERIODS.map(function (p) { return '<button data-d="' + p[1] + '"' + (p[1] === detailDays ? ' class="on"' : "") + ">" + p[0] + "</button>"; }).join("") + "</div></div>" +
+        '<div class="chart" id="chart"></div><div class="readout" id="ro"></div></div></div>';
+      h += '<div class="card"><div class="card-h"><h2>숫자로 보기</h2></div><div class="card-b">' + S.fxStats() + "</div></div>";
+    }
+    app.innerHTML = h; window.scrollTo(0, 0);
+    if (!fx) return;
+    var draw = function () { S.chart(document.getElementById("chart"), fx, detailDays, { readout: document.getElementById("ro"), fs: 14 }); };
+    draw();
+    document.getElementById("per").onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      detailDays = +b.getAttribute("data-d"); S.set("dadPer", detailDays);
+      [].forEach.call(this.children, function (x) { x.classList.toggle("on", x === b); }); draw();
+    };
+  }
+
+  /* ---------- 종목 더하기 ---------- */
+  var FILTERS = [["all", "전체"], ["us", "미국 주식"], ["kr", "국내 주식"], ["etf", "ETF"]];
+  function addPage() {
+    barBack("종목 더하기");
+    app.innerHTML = '<input class="search" id="q" type="search" placeholder="한 글자만 쳐도 돼요 (예: 삼)" value="' + E(addQuery) + '" autocomplete="off">' +
+      '<div class="filters" id="flt">' + FILTERS.map(function (f) { return '<button data-f="' + f[0] + '"' + (f[0] === addFilter ? ' class="on"' : "") + ">" + f[1] + "</button>"; }).join("") + "</div>" +
+      '<div class="card list" id="res"></div><div id="res2"></div>' +
+      '<p class="foot">이름이나 코드로 찾으면 지금 상장된 모든 종목이 나와요.<br>위 목록 종목은 예상과 뉴스까지, 그 밖의 종목은 가격과 그래프를 보여 드려요.</p>';
+    var draw = function () {
+      var rows = S.searchItems(addQuery, addFilter);
+      if (!addQuery) rows.sort(function (a, b) { return (S.inList(a.code) - S.inList(b.code)); });
+      document.getElementById("res").innerHTML = rows.length ? rows.map(function (it) {
+        var have = S.inList(it.code);
+        return '<div class="row"><a class="tap" href="#/s/' + encodeURIComponent(it.code) + '"><div class="nm"><b>' + E(it.name) + "</b><small>" + E(S.tag(it)) + "</small></div>" +
+          (it.error ? "" : '<div class="pr"><b class="num" style="font-size:.95em">' + E(S.price(it)) + "</b>" + chg(it) + "</div>") + "</a>" +
+          '<button class="add-btn' + (have ? " have" : "") + '" data-c="' + E(it.code) + '">' + (have ? "✓ 있음" : "＋ 더하기") + "</button></div>";
+      }).join("") : '<p class="empty-note" style="padding:1em">' + (addQuery ? "자세히 보는 종목 중엔 없어요. 아래 다른 상장 종목을 보세요." : "찾는 종목이 없어요.") + "</p>";
+      var r2 = document.getElementById("res2");
+      if (!addQuery) { r2.innerHTML = ""; return; }
+      if (!S.all) { r2.innerHTML = '<h2 class="sec">다른 상장 종목</h2><div class="card card-b"><p class="empty-note">전체 종목 목록을 불러오는 중이에요…</p></div>'; return; }
+      var more = S.searchAll(addQuery, addFilter, 30);
+      r2.innerHTML = '<h2 class="sec">다른 상장 종목 <small>가격과 그래프만</small></h2>' + (more.length ? '<div class="card list">' + more.map(function (x) {
+        var have = S.inList(x[0]);
+        return '<div class="row"><div class="nm"><b>' + E(S.dispName(x)) + "</b><small>" + E(S.rowTag(x)) + "</small></div>" +
+          '<button class="add-btn' + (have ? " have" : "") + '" data-x="' + E(x[0]) + '">' + (have ? "✓ 있음" : "＋ 더하기") + "</button></div>";
+      }).join("") + "</div>" : '<div class="card card-b"><p class="empty-note">이 이름으로 상장된 종목을 찾지 못했어요.</p></div>');
+    };
+    draw();
+    S.loadAll().then(draw).catch(function () { var r2 = document.getElementById("res2"); if (r2 && addQuery) r2.innerHTML = '<div class="card card-b"><p class="empty-note">전체 종목 목록을 불러오지 못했어요.</p></div>'; });
+    document.getElementById("res2").onclick = function (e) {
+      var b = e.target.closest(".add-btn[data-x]"); if (!b) return;
+      var c = b.getAttribute("data-x"), x = (S.all || []).filter(function (r) { return r[0] === c; })[0]; if (!x) return;
+      if (S.inList(c)) {
+        if (!confirm(S.dispName(x) + " 종목을 내 목록에서 뺄까요?")) return;
+        S.removeCode(c); b.classList.remove("have"); b.textContent = "＋ 더하기"; S.toast("목록에서 뺐어요");
+      } else {
+        b.disabled = true;
+        S.addLite(x).then(function () { b.disabled = false; b.classList.add("have"); b.textContent = "✓ 있음"; S.toast(S.dispName(x) + " 더했어요"); });
+      }
+    };
+    var q = document.getElementById("q");
+    q.oninput = function () { addQuery = q.value.trim(); draw(); };
+    document.getElementById("flt").onclick = function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      addFilter = b.getAttribute("data-f");
+      [].forEach.call(this.children, function (x) { x.classList.toggle("on", x === b); });
+      draw();
+    };
+    document.getElementById("res").onclick = function (e) {
+      var b = e.target.closest(".add-btn"); if (!b) return;
+      var c = b.getAttribute("data-c"), it = S.byCode[c];
+      if (S.inList(c)) {
+        if (!confirm(it.name + " 종목을 내 목록에서 뺄까요?")) return;
+        S.removeCode(c); b.classList.remove("have"); b.textContent = "＋ 더하기"; S.toast("목록에서 뺐어요");
+      } else {
+        S.addCode(c); b.classList.add("have"); b.textContent = "✓ 있음"; S.toast(it.name + " 더했어요");
+      }
+    };
+  }
+
+  /* ---------- 빼기·순서 ---------- */
+  function editPage() {
+    barBack("종목 편집");
+    var draw = function () {
+      var l = S.myList();
+      app.innerHTML = '<a class="btn block pri big-add" href="#/add">＋ 종목 더하기</a>' +
+        '<p class="sub" style="margin:.9em .2em .6em">지금 내 종목 ' + l.length + '개 · ▲ ▼ 로 순서를 바꾸고, ‘빼기’로 뺄 수 있어요.</p>' +
+        '<div class="card list">' + (l.length ? l.map(function (c, i) {
+          var it = S.byCode[c];
+          return '<div class="row"><div class="nm"><b>' + E(it.name) + "</b><small>" + E(S.tag(it)) + "</small></div>" +
+            '<div class="ed"><button data-a="up" data-c="' + E(c) + '"' + (i === 0 ? " disabled" : "") + ' aria-label="위로">▲</button>' +
+            '<button data-a="dn" data-c="' + E(c) + '"' + (i === l.length - 1 ? " disabled" : "") + ' aria-label="아래로">▼</button>' +
+            '<button class="del" data-a="del" data-c="' + E(c) + '">빼기</button></div></div>';
+        }).join("") : '<p class="empty-note" style="padding:1em">목록이 비어 있어요.</p>') + "</div>" +
+        '<a class="btn block pri" href="#/" style="margin-top:1em">다 했어요</a>' +
+        '<button class="btn block" id="reset" style="margin-top:.6em">처음 목록으로 되돌리기</button>';
+      document.getElementById("reset").onclick = function () {
+        if (!confirm("처음에 정해 둔 종목 목록으로 되돌릴까요?")) return;
+        S.resetList(); draw(); S.toast("처음 목록으로 되돌렸어요");
+      };
+    };
+    draw();
+    app.onclick = function (e) {
+      var b = e.target.closest("button[data-a]"); if (!b) return;
+      var c = b.getAttribute("data-c"), a = b.getAttribute("data-a");
+      if (a === "up") S.moveCode(c, -1);
+      else if (a === "dn") S.moveCode(c, 1);
+      else if (a === "del") { if (!confirm(S.byCode[c].name + " 종목을 내 목록에서 뺄까요?")) return; S.removeCode(c); S.toast("목록에서 뺐어요"); }
+      draw();
+    };
+  }
+
+  /* ---------- 기간별 추천 ---------- */
+  var pickKey = S.get("dadPick", "d30");
+  function picksPage() {
+    barBack("기간별 추천");
+    var draw = function () {
+      app.innerHTML = '<div class="tabs2" id="pt">' + S.PICK_TABS.map(function (t) { return '<button data-k="' + t[0] + '"' + (t[0] === pickKey ? ' class="on"' : "") + ">" + t[1] + "</button>"; }).join("") + "</div>" +
+        '<div style="margin-top:.8em">' + S.picksHTML(pickKey) + "</div>";
+      document.getElementById("pt").onclick = function (e) {
+        var b = e.target.closest("button"); if (!b) return;
+        pickKey = b.getAttribute("data-k"); S.set("dadPick", pickKey); draw();
+      };
+    };
+    draw();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- 모의 투자 ---------- */
+  function simPage(buyCode) {
+    barBack("모의 투자");
+    S.simMount(app, "", buyCode && S.byCode[buyCode] ? buyCode : null);
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- 길 찾기 ---------- */
+  function route() {
+    S.stopSpeak();
+    app.onclick = null; app.onchange = null;
+    var h = location.hash || "#/";
+    var m = h.match(/^#\/s\/(.+)$/);
+    if (m) detail(decodeURIComponent(m[1]));
+    else if (h === "#/add") addPage();
+    else if (h === "#/up" || h === "#/down" || h === "#/big") moversPage(h.slice(2));
+    else if (h === "#/fx") fxPage();
+    else if (h === "#/edit") editPage();
+    else if (h === "#/picks") picksPage();
+    else if (h === "#/sim") simPage();
+    else if (/^#\/sim\/buy\//.test(h)) simPage(decodeURIComponent(h.slice(10)));
+    else home();
+  }
+  window.addEventListener("hashchange", function () { sessionStorage.setItem("inApp", "1"); route(); });
+
+  S.setupInstall = function (btn) {
+    if (!btn) return;
+    if (S._ask) btn.hidden = false;
+    btn.onclick = function () {
+      if (!S._ask) return;
+      S._ask.prompt(); S._ask.userChoice.then(function () { S._ask = null; btn.hidden = true; });
+    };
+  };
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); S._ask = e;
+    var b = document.getElementById("installBtn"); if (b) b.hidden = false;
+  });
+  window.addEventListener("appinstalled", function () { S._ask = null; var b = document.getElementById("installBtn"); if (b) b.hidden = true; });
+  S.setupApp(null);
+
+  S.load().then(function () {
+    route();
+    if (S.newDefs.length) S.toast(S.newDefs.map(function (c) { return S.byCode[c].name; }).join(", ") + " 종목이 목록에 새로 들어왔어요");
+  }).catch(function () {
+    barHome();
+    app.innerHTML = '<div class="card card-b" style="margin-top:1em"><p class="empty-note">가격을 불러오지 못했어요. 인터넷이 연결됐는지 보시고 화면을 아래로 당겨 새로 고쳐 주세요.</p></div>';
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1062 @@
+{
+ "updated_kst": "2026-12-26T20:42:50.854109+09:00",
+ "usd_krw": 1332.780029296875,
+ "ok": 117,
+ "total": 117,
+ "failed": [],
+ "items": [
+  {
+   "code": "PLTR",
+   "symbol": "PLTR",
+   "last_day": "2026-12-24",
+   "last_close": 208.16000366210938,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "NVDA",
+   "symbol": "NVDA",
+   "last_day": "2026-12-24",
+   "last_close": 141.8300018310547,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "AAPL",
+   "symbol": "AAPL",
+   "last_day": "2026-12-24",
+   "last_close": 345.6700134277344,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "GOOGL",
+   "symbol": "GOOGL",
+   "last_day": "2026-12-24",
+   "last_close": 292.9100036621094,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "RGTI",
+   "symbol": "RGTI",
+   "last_day": "2026-12-24",
+   "last_close": 10.779999732971191,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "TSLA",
+   "symbol": "TSLA",
+   "last_day": "2026-12-24",
+   "last_close": 393.5199890136719,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "SMR",
+   "symbol": "SMR",
+   "last_day": "2026-12-24",
+   "last_close": 3.0299999713897705,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 9,
+   "news_en": 6
+  },
+  {
+   "code": "AMD",
+   "symbol": "AMD",
+   "last_day": "2026-12-24",
+   "last_close": 481.1000061035156,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "AMZN",
+   "symbol": "AMZN",
+   "last_day": "2026-12-24",
+   "last_close": 274.2099914550781,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "IVVD",
+   "symbol": "IVVD",
+   "last_day": "2026-12-24",
+   "last_close": 0.5070000290870667,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 0,
+   "news_en": 6
+  },
+  {
+   "code": "MSFT",
+   "symbol": "MSFT",
+   "last_day": "2026-12-24",
+   "last_close": 466.6300048828125,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "META",
+   "symbol": "META",
+   "last_day": "2026-12-24",
+   "last_close": 736.8900146484375,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "AVGO",
+   "symbol": "AVGO",
+   "last_day": "2026-12-24",
+   "last_close": 398.3800048828125,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "TSM",
+   "symbol": "TSM",
+   "last_day": "2026-12-24",
+   "last_close": 348.1099853515625,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "ASML",
+   "symbol": "ASML",
+   "last_day": "2026-12-24",
+   "last_close": 1344.5400390625,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "ARM",
+   "symbol": "ARM",
+   "last_day": "2026-12-24",
+   "last_close": 184.7899932861328,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 6,
+   "news_en": 6
+  },
+  {
+   "code": "INTC",
+   "symbol": "INTC",
+   "last_day": "2026-12-24",
+   "last_close": 57.06999969482422,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "QCOM",
+   "symbol": "QCOM",
+   "last_day": "2026-12-24",
+   "last_close": 164.86000061035156,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "MU",
+   "symbol": "MU",
+   "last_day": "2026-12-24",
+   "last_close": 760.1900024414062,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "SMCI",
+   "symbol": "SMCI",
+   "last_day": "2026-12-24",
+   "last_close": 27.68000030517578,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 9,
+   "news_en": 6
+  },
+  {
+   "code": "DELL",
+   "symbol": "DELL",
+   "last_day": "2026-12-24",
+   "last_close": 369.7099914550781,
+   "market_time_kst": "2026-12-25T03:00:31+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "ORCL",
+   "symbol": "ORCL",
+   "last_day": "2026-12-24",
+   "last_close": 120.04000091552734,
+   "market_time_kst": "2026-12-25T03:02:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "CRM",
+   "symbol": "CRM",
+   "last_day": "2026-12-24",
+   "last_close": 156.6699981689453,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "ADBE",
+   "symbol": "ADBE",
+   "last_day": "2026-12-24",
+   "last_close": 209.3000030517578,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "IBM",
+   "symbol": "IBM",
+   "last_day": "2026-12-24",
+   "last_close": 284.5299987792969,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "NFLX",
+   "symbol": "NFLX",
+   "last_day": "2026-12-24",
+   "last_close": 65.58999633789062,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "UBER",
+   "symbol": "UBER",
+   "last_day": "2026-12-24",
+   "last_close": 61.66999816894531,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "SHOP",
+   "symbol": "SHOP",
+   "last_day": "2026-12-24",
+   "last_close": 179.99000549316406,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "SNOW",
+   "symbol": "SNOW",
+   "last_day": "2026-12-24",
+   "last_close": 298.45001220703125,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "CRWD",
+   "symbol": "CRWD",
+   "last_day": "2026-12-24",
+   "last_close": 259.6400146484375,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "PANW",
+   "symbol": "PANW",
+   "last_day": "2026-12-24",
+   "last_close": 500.95001220703125,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "NET",
+   "symbol": "NET",
+   "last_day": "2026-12-24",
+   "last_close": 396.9200134277344,
+   "market_time_kst": "2026-12-25T03:00:38+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "COIN",
+   "symbol": "COIN",
+   "last_day": "2026-12-24",
+   "last_close": 101.72000122070312,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "MSTR",
+   "symbol": "MSTR",
+   "last_day": "2026-12-24",
+   "last_close": 65.9000015258789,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "HOOD",
+   "symbol": "HOOD",
+   "last_day": "2026-12-24",
+   "last_close": 76.63999938964844,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "SOFI",
+   "symbol": "SOFI",
+   "last_day": "2026-12-24",
+   "last_close": 13.359999656677246,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 3,
+   "news_en": 6
+  },
+  {
+   "code": "PYPL",
+   "symbol": "PYPL",
+   "last_day": "2026-12-24",
+   "last_close": 57.16999816894531,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 5,
+   "news_en": 6
+  },
+  {
+   "code": "V",
+   "symbol": "V",
+   "last_day": "2026-12-24",
+   "last_close": 447.4100036621094,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "MA",
+   "symbol": "MA",
+   "last_day": "2026-12-24",
+   "last_close": 685.489990234375,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "JPM",
+   "symbol": "JPM",
+   "last_day": "2026-12-24",
+   "last_close": 311.5,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "BAC",
+   "symbol": "BAC",
+   "last_day": "2026-12-24",
+   "last_close": 47.45000076293945,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "BRK-B",
+   "symbol": "BRK-B",
+   "last_day": "2026-12-24",
+   "last_close": 587.8400268554688,
+   "market_time_kst": "2026-12-25T03:01:28+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "LLY",
+   "symbol": "LLY",
+   "last_day": "2026-12-24",
+   "last_close": 1349.81005859375,
+   "market_time_kst": "2026-12-25T03:00:44+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "NVO",
+   "symbol": "NVO",
+   "last_day": "2026-12-24",
+   "last_close": 39.61000061035156,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 9,
+   "news_en": 6
+  },
+  {
+   "code": "UNH",
+   "symbol": "UNH",
+   "last_day": "2026-12-24",
+   "last_close": 350.3500061035156,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "JNJ",
+   "symbol": "JNJ",
+   "last_day": "2026-12-24",
+   "last_close": 257.760009765625,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "PFE",
+   "symbol": "PFE",
+   "last_day": "2026-12-24",
+   "last_close": 26.709999084472656,
+   "market_time_kst": "2026-12-25T03:01:35+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "KO",
+   "symbol": "KO",
+   "last_day": "2026-12-24",
+   "last_close": 94.06999969482422,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "PEP",
+   "symbol": "PEP",
+   "last_day": "2026-12-24",
+   "last_close": 141.92999267578125,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "MCD",
+   "symbol": "MCD",
+   "last_day": "2026-12-24",
+   "last_close": 287.0299987792969,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "SBUX",
+   "symbol": "SBUX",
+   "last_day": "2026-12-24",
+   "last_close": 106.66000366210938,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "NKE",
+   "symbol": "NKE",
+   "last_day": "2026-12-24",
+   "last_close": 33.290000915527344,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "DIS",
+   "symbol": "DIS",
+   "last_day": "2026-12-24",
+   "last_close": 136.27000427246094,
+   "market_time_kst": "2026-12-25T03:02:28+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "WMT",
+   "symbol": "WMT",
+   "last_day": "2026-12-24",
+   "last_close": 124.70999908447266,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "COST",
+   "symbol": "COST",
+   "last_day": "2026-12-24",
+   "last_close": 1051.81005859375,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "HD",
+   "symbol": "HD",
+   "last_day": "2026-12-24",
+   "last_close": 332.3999938964844,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "XOM",
+   "symbol": "XOM",
+   "last_day": "2026-12-24",
+   "last_close": 160.16000366210938,
+   "market_time_kst": "2026-12-25T03:02:40+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "CVX",
+   "symbol": "CVX",
+   "last_day": "2026-12-24",
+   "last_close": 209.72999572753906,
+   "market_time_kst": "2026-12-25T03:02:37+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "BA",
+   "symbol": "BA",
+   "last_day": "2026-12-24",
+   "last_close": 162.22000122070312,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "GE",
+   "symbol": "GE",
+   "last_day": "2026-12-24",
+   "last_close": 360.1199951171875,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "CAT",
+   "symbol": "CAT",
+   "last_day": "2026-12-24",
+   "last_close": 588.780029296875,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 8,
+   "news_en": 6
+  },
+  {
+   "code": "F",
+   "symbol": "F",
+   "last_day": "2026-12-24",
+   "last_close": 12.75,
+   "market_time_kst": "2026-12-25T03:01:55+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "GM",
+   "symbol": "GM",
+   "last_day": "2026-12-24",
+   "last_close": 91.66999816894531,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "RIVN",
+   "symbol": "RIVN",
+   "last_day": "2026-12-24",
+   "last_close": 13.149999618530273,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "LCID",
+   "symbol": "LCID",
+   "last_day": "2026-12-24",
+   "last_close": 2.859999895095825,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "IONQ",
+   "symbol": "IONQ",
+   "last_day": "2026-12-24",
+   "last_close": 31.020000457763672,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "QBTS",
+   "symbol": "QBTS",
+   "last_day": "2026-12-24",
+   "last_close": 9.180000305175781,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 9,
+   "news_en": 6
+  },
+  {
+   "code": "OKLO",
+   "symbol": "OKLO",
+   "last_day": "2026-12-24",
+   "last_close": 20.719999313354492,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 9,
+   "news_en": 6
+  },
+  {
+   "code": "CCJ",
+   "symbol": "CCJ",
+   "last_day": "2026-12-24",
+   "last_close": 67.6500015258789,
+   "market_time_kst": "2026-12-25T03:00:02+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "RKLB",
+   "symbol": "RKLB",
+   "last_day": "2026-12-24",
+   "last_close": 56.439998626708984,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "ASTS",
+   "symbol": "ASTS",
+   "last_day": "2026-12-24",
+   "last_close": 27.829999923706055,
+   "market_time_kst": "2026-12-25T03:00:01+09:00",
+   "news_ko": 8,
+   "news_en": 6
+  },
+  {
+   "code": "SPY",
+   "symbol": "SPY",
+   "last_day": "2026-12-24",
+   "last_close": 740.22998046875,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 9,
+   "news_en": 6
+  },
+  {
+   "code": "VOO",
+   "symbol": "VOO",
+   "last_day": "2026-12-24",
+   "last_close": 680.6799926757812,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 9,
+   "news_en": 6
+  },
+  {
+   "code": "QQQ",
+   "symbol": "QQQ",
+   "last_day": "2026-12-24",
+   "last_close": 680.8400268554688,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "SCHD",
+   "symbol": "SCHD",
+   "last_day": "2026-12-24",
+   "last_close": 34.81999969482422,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 3,
+   "news_en": 6
+  },
+  {
+   "code": "SOXX",
+   "symbol": "SOXX",
+   "last_day": "2026-12-24",
+   "last_close": 141.75999450683594,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 9,
+   "news_en": 6
+  },
+  {
+   "code": "TQQQ",
+   "symbol": "TQQQ",
+   "last_day": "2026-12-24",
+   "last_close": 54.4900016784668,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 0,
+   "news_en": 6
+  },
+  {
+   "code": "SOXL",
+   "symbol": "SOXL",
+   "last_day": "2026-12-24",
+   "last_close": 38.77000045776367,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 5,
+   "news_en": 6
+  },
+  {
+   "code": "TLT",
+   "symbol": "TLT",
+   "last_day": "2026-12-24",
+   "last_close": 79.66999816894531,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 2,
+   "news_en": 6
+  },
+  {
+   "code": "GLD",
+   "symbol": "GLD",
+   "last_day": "2026-12-24",
+   "last_close": 332.44000244140625,
+   "market_time_kst": "2026-12-25T03:00:00+09:00",
+   "news_ko": 10,
+   "news_en": 6
+  },
+  {
+   "code": "005930",
+   "symbol": "005930.KS",
+   "last_day": "2026-12-24",
+   "last_close": 183700.0,
+   "market_time_kst": "2026-12-24T15:30:03+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "000660",
+   "symbol": "000660.KS",
+   "last_day": "2026-12-24",
+   "last_close": 1178000.0,
+   "market_time_kst": "2026-12-24T15:30:03+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "373220",
+   "symbol": "373220.KS",
+   "last_day": "2026-12-24",
+   "last_close": 338500.0,
+   "market_time_kst": "2026-12-24T15:30:09+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "207940",
+   "symbol": "207940.KS",
+   "last_day": "2026-12-24",
+   "last_close": 1426000.0,
+   "market_time_kst": "2026-12-24T15:30:23+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "005380",
+   "symbol": "005380.KS",
+   "last_day": "2026-12-24",
+   "last_close": 326500.0,
+   "market_time_kst": "2026-12-24T15:30:05+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "000270",
+   "symbol": "000270.KS",
+   "last_day": "2026-12-24",
+   "last_close": 111500.0,
+   "market_time_kst": "2026-12-24T15:30:06+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "068270",
+   "symbol": "068270.KS",
+   "last_day": "2026-12-24",
+   "last_close": 212000.0,
+   "market_time_kst": "2026-12-24T15:30:12+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "035420",
+   "symbol": "035420.KS",
+   "last_day": "2026-12-24",
+   "last_close": 158500.0,
+   "market_time_kst": "2026-12-24T15:30:01+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "035720",
+   "symbol": "035720.KS",
+   "last_day": "2026-12-24",
+   "last_close": 30900.0,
+   "market_time_kst": "2026-12-24T15:30:11+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "105560",
+   "symbol": "105560.KS",
+   "last_day": "2026-12-24",
+   "last_close": 143500.0,
+   "market_time_kst": "2026-12-24T15:30:23+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "055550",
+   "symbol": "055550.KS",
+   "last_day": "2026-12-24",
+   "last_close": 86000.0,
+   "market_time_kst": "2026-12-24T15:30:30+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "005490",
+   "symbol": "005490.KS",
+   "last_day": "2026-12-24",
+   "last_close": 278000.0,
+   "market_time_kst": "2026-12-24T15:30:23+09:00",
+   "news_ko": 9,
+   "news_en": 0
+  },
+  {
+   "code": "051910",
+   "symbol": "051910.KS",
+   "last_day": "2026-12-24",
+   "last_close": 262000.0,
+   "market_time_kst": "2026-12-24T15:30:05+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "006400",
+   "symbol": "006400.KS",
+   "last_day": "2026-12-24",
+   "last_close": 427500.0,
+   "market_time_kst": "2026-12-24T15:30:19+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "012330",
+   "symbol": "012330.KS",
+   "last_day": "2026-12-24",
+   "last_close": 460500.0,
+   "market_time_kst": "2026-12-24T15:30:10+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "028260",
+   "symbol": "028260.KS",
+   "last_day": "2026-12-24",
+   "last_close": 321000.0,
+   "market_time_kst": "2026-12-24T15:30:07+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "066570",
+   "symbol": "066570.KS",
+   "last_day": "2026-12-24",
+   "last_close": 177800.0,
+   "market_time_kst": "2026-12-24T15:30:27+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "003550",
+   "symbol": "003550.KS",
+   "last_day": "2026-12-24",
+   "last_close": 108100.0,
+   "market_time_kst": "2026-12-24T15:30:26+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "096770",
+   "symbol": "096770.KS",
+   "last_day": "2026-12-24",
+   "last_close": 92300.0,
+   "market_time_kst": "2026-12-24T15:30:16+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "017670",
+   "symbol": "017670.KS",
+   "last_day": "2026-12-24",
+   "last_close": 76000.0,
+   "market_time_kst": "2026-12-24T15:30:18+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "030200",
+   "symbol": "030200.KS",
+   "last_day": "2026-12-24",
+   "last_close": 47650.0,
+   "market_time_kst": "2026-12-24T15:30:11+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "015760",
+   "symbol": "015760.KS",
+   "last_day": "2026-12-24",
+   "last_close": 27250.0,
+   "market_time_kst": "2026-12-24T15:30:26+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "034020",
+   "symbol": "034020.KS",
+   "last_day": "2026-12-24",
+   "last_close": 54900.0,
+   "market_time_kst": "2026-12-24T15:30:25+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "012450",
+   "symbol": "012450.KS",
+   "last_day": "2026-12-24",
+   "last_close": 737000.0,
+   "market_time_kst": "2026-12-24T15:30:30+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "042660",
+   "symbol": "042660.KS",
+   "last_day": "2026-12-24",
+   "last_close": 52200.0,
+   "market_time_kst": "2026-12-24T15:30:29+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "329180",
+   "symbol": "329180.KS",
+   "last_day": "2026-12-24",
+   "last_close": 278500.0,
+   "market_time_kst": "2026-12-24T15:30:14+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "009540",
+   "symbol": "009540.KS",
+   "last_day": "2026-12-24",
+   "last_close": 271500.0,
+   "market_time_kst": "2026-12-24T15:30:05+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "032830",
+   "symbol": "032830.KS",
+   "last_day": "2026-12-24",
+   "last_close": 278000.0,
+   "market_time_kst": "2026-12-24T15:30:15+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "323410",
+   "symbol": "323410.KS",
+   "last_day": "2026-12-24",
+   "last_close": 21800.0,
+   "market_time_kst": "2026-12-24T15:30:20+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "352820",
+   "symbol": "352820.KS",
+   "last_day": "2026-12-24",
+   "last_close": 176800.0,
+   "market_time_kst": "2026-12-24T15:30:26+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "259960",
+   "symbol": "259960.KS",
+   "last_day": "2026-12-24",
+   "last_close": 197000.0,
+   "market_time_kst": "2026-12-24T15:30:16+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "086520.KQ",
+   "symbol": "086520.KQ",
+   "last_day": "2026-12-24",
+   "last_close": 68200.0,
+   "market_time_kst": "2026-12-24T15:30:27+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "247540.KQ",
+   "symbol": "247540.KQ",
+   "last_day": "2026-12-24",
+   "last_close": 94300.0,
+   "market_time_kst": "2026-12-24T15:30:24+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "196170.KQ",
+   "symbol": "196170.KQ",
+   "last_day": "2026-12-24",
+   "last_close": 176300.0,
+   "market_time_kst": "2026-12-24T15:30:20+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "069500",
+   "symbol": "069500.KS",
+   "last_day": "2026-12-24",
+   "last_close": 81495.0,
+   "market_time_kst": "2026-12-24T15:30:24+09:00",
+   "news_ko": 10,
+   "news_en": 0
+  },
+  {
+   "code": "360750",
+   "symbol": "360750.KS",
+   "last_day": "2026-12-24",
+   "last_close": 24500.0,
+   "market_time_kst": "2026-12-24T15:30:05+09:00",
+   "news_ko": 8,
+   "news_en": 0
+  },
+  {
+   "code": "133690",
+   "symbol": "133690.KS",
+   "last_day": "2026-12-24",
+   "last_close": 164770.0,
+   "market_time_kst": "2026-12-24T15:30:17+09:00",
+   "news_ko": 7,
+   "news_en": 0
+  }
+ ]
+}
